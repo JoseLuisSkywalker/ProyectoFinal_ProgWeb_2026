@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+        crossorigin="anonymous">
+
+    <link rel="stylesheet" href="assets/estilos.css">
+
+    <title>Módulo Médicos | Wellmeadows Hospital</title>
+
+</head>
+
+<body>
+
+    <!-- ========================================
+         CONTENEDOR PRINCIPAL
+    ========================================= -->
+
+    <div class="contenedor-principal">
+
+
+        <!-- ========================================
+             MENÚ LATERAL
+        ========================================= -->
+
+         <?php include 'includes/sidebar.php'; ?>
+
+
+        <!-- FONDO OSCURO PARA EL MENÚ LATERAL -->
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+
+
+        <!-- ========================================
+             CONTENIDO PRINCIPAL
+        ========================================= -->
+
+        <main class="contenido">
+
+
+            <!-- ENCABEZADO SUPERIOR -->
+
+            <header class="header">
+            
+                <!-- BOTÓN PARA ABRIR EL SIDEBAR -->
+
+    <button
+
+        type="button"
+
+        class="boton-menu"
+
+        id="botonMenu"
+
+        aria-label="Abrir menú lateral"
+
+        aria-expanded="false">
+
+        ☰
+
+    </button>
+
+
+                <div>
+
+                    <h1>Gestión de Médicos</h1>
+
+                    <p>Administración del personal médico del hospital</p>
+
+                </div>
+
+
+                <!-- USUARIO ACTUAL -->
+
+                <div class="usuario">
+
+                    <div class="usuario-avatar">
+
+                        A
+
+                    </div>
+
+                    <div>
+
+                        <strong>Administrador</strong>
+
+                        <span>Administrador del sistema</span>
+
+                    </div>
+
+                </div>
+
+
+            </header>
+
+
+
+            <!-- ========================================
+                 CONTENIDO DEL MÓDULO DE MÉDICOS
+            ========================================= -->
+
+            <section class="contenido-vista">
+
+                <!-- ========================================
+                     BARRA DE BÚSQUEDA Y AGREGAR
+                ========================================= -->
+
+                <div class="barra-herramientas">
+
+
+                    <!-- BUSCADOR -->
+
+                    <div class="formulario-busqueda">
+
+                        <input
+                            type="search"
+                            class="campo-busqueda"
+                            placeholder="Buscar médico por nombre, apellido o departamento..."
+                        >
+
+                      
+
+                    </div>
+
+
+                    <!-- AGREGAR MÉDICO -->
+
+                    <button
+                    type="button"
+                    class="boton-agregar"
+                    onclick="window.location.href='vista_medicos_altas.php'">
+    
+                        <span>+</span>
+
+                        Agregar médico
+
+                    </button>
+
+
+                </div>
+
+
+
+                <!-- ========================================
+                     TABLA DE MÉDICOS
+                ========================================= -->
+
+                <div class="panel-tabla">
+
+
+                    <!-- ENCABEZADO DE LA TABLA -->
+
+                    <div class="panel-tabla-encabezado">
+
+                        <div>
+
+                            <h3>Personal médico registrado</h3>
+
+                            <p>
+
+                                Información general de los médicos
+                                pertenecientes al hospital.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- CONTENEDOR DE LA TABLA -->
+
+                    <div class="tabla-contenedor">
+
+
+                        <table class="tabla-medicos">
+
+
+                            <!-- ENCABEZADOS -->
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>ID Médico</th>
+
+                                    <th>Nombre</th>
+
+                                    <th>Primer Apellido</th>
+
+                                    <th>Segundo Apellido</th>
+
+                                    <th>Número de Departamento</th>
+
+                                    <th>Ciudad</th>
+
+                                    <th>Calle</th>
+
+                                    <th>Número de Domicilio</th>
+
+                                    <th>Teléfono</th>
+
+                                    <th>Acciones</th>
+
+                                </tr>
+
+                            </thead>
+
+
+
+                            <!-- CUERPO DE LA TABLA -->
+
+                            <tbody>
+
+                                <!--
+                                    AQUÍ SE CARGARÁN LOS REGISTROS
+                                    OBTENIDOS DE LA BASE DE DATOS.
+                                -->
+
+                            </tbody>
+
+
+                        </table>
+
+
+                    </div>
+
+
+
+                </div>
+
+
+            </section>
+
+
+        </main>
+
+
+    </div>
+<script>
+
+/* ========================================
+   FUNCIONALIDAD DEL SIDEBAR
+======================================== */
+
+// Obtener elementos HTML
+
+const sidebar = document.querySelector(".sidebar");
+
+const botonMenu = document.getElementById("botonMenu");
+
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+
+const opcionesMenu = document.querySelectorAll(".menu-opcion");
+
+
+// ========================================
+// ABRIR Y CERRAR SIDEBAR
+// ========================================
+
+botonMenu.addEventListener("click", function() {
+
+    sidebar.classList.toggle("abierto");
+
+    sidebarOverlay.classList.toggle("activo");
+
+    const menuAbierto = sidebar.classList.contains("abierto");
+
+    botonMenu.setAttribute("aria-expanded", menuAbierto);
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR AL PRESIONAR EL OVERLAY
+// ========================================
+
+sidebarOverlay.addEventListener("click", function() {
+
+    sidebar.classList.remove("abierto");
+
+    sidebarOverlay.classList.remove("activo");
+
+    botonMenu.setAttribute("aria-expanded", "false");
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR AL SELECCIONAR UNA OPCIÓN
+// ========================================
+
+opcionesMenu.forEach(function(opcion) {
+
+    opcion.addEventListener("click", function() {
+
+        sidebar.classList.remove("abierto");
+
+        sidebarOverlay.classList.remove("activo");
+
+        botonMenu.setAttribute("aria-expanded", "false");
+
+    });
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR CON LA TECLA ESCAPE
+// ========================================
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "Escape") {
+
+        sidebar.classList.remove("abierto");
+
+        sidebarOverlay.classList.remove("activo");
+
+        botonMenu.setAttribute("aria-expanded", "false");
+
+    }
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR AL REGRESAR A ESCRITORIO
+// ========================================
+
+window.addEventListener("resize", function() {
+
+    if (window.innerWidth > 768) {
+
+        sidebar.classList.remove("abierto");
+
+        sidebarOverlay.classList.remove("activo");
+
+        botonMenu.setAttribute("aria-expanded", "false");
+
+    }
+
+});
+
+</script>
+
+</body>
+
+</html>
