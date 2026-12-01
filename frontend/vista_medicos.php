@@ -1,3 +1,27 @@
+<?php
+
+session_start();
+
+
+/*
+ * ==========================================================
+ * RECUPERAR MENSAJE TOAST
+ * ==========================================================
+ */
+
+$toast = null;
+
+if (isset($_SESSION["toast"])) {
+
+    $toast = $_SESSION["toast"];
+
+    unset($_SESSION["toast"]);
+
+}
+
+?>
+
+
 <!DOCTYPE html>
 <html lang="es">
 
@@ -45,6 +69,61 @@
         ========================================= -->
 
         <main class="contenido">
+
+<?php if ($toast !== null): ?>
+
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+
+        <div
+            id="toastRegistro"
+            class="toast text-bg-success border-0"
+            role="alert"
+            aria-live="assertive"
+            aria-atomic="true"
+            data-bs-delay="4000"
+        >
+
+            <div class="toast-header">
+
+                <strong class="me-auto">
+
+                    <?php echo htmlspecialchars($toast["titulo"]); ?>
+
+                </strong>
+
+                <small>Ahora</small>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="toast"
+                    aria-label="Cerrar"
+                ></button>
+
+            </div>
+
+
+            <div class="toast-body">
+
+                <?php echo htmlspecialchars($toast["mensaje"]); ?>
+
+                <br>
+
+                Número de médico registrado:
+
+                <strong>
+
+                    <?php echo htmlspecialchars((string) $toast["idMedico"]); ?>
+
+                </strong>
+
+            </div>
+
+        </div>
+
+    </div>
+
+<?php endif; ?>
 
 
             <!-- ENCABEZADO SUPERIOR -->
@@ -347,6 +426,32 @@ window.addEventListener("resize", function() {
         sidebarOverlay.classList.remove("activo");
 
         botonMenu.setAttribute("aria-expanded", "false");
+
+    }
+
+});
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+
+/*
+ * ==========================================================
+ * MOSTRAR TOAST DE REGISTRO
+ * ==========================================================
+ */
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    const elementoToast = document.getElementById("toastRegistro");
+
+    if (elementoToast !== null) {
+
+        const toast = new bootstrap.Toast(elementoToast);
+
+        toast.show();
 
     }
 

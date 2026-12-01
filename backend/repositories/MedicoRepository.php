@@ -1,0 +1,172 @@
+<?php
+
+require_once __DIR__ . "/../config/ConexionBD.php";
+require_once __DIR__ . "/../interfaces/MedicoRepositoryInterface.php";
+
+class MedicoRepository implements MedicoRepositoryInterface {
+
+    private $conexion;
+
+
+    /*
+     * ==========================================================
+     * CONSTRUCTOR
+     * ==========================================================
+     */
+
+    public function __construct() {
+
+        $conexionBD = ConexionBDWellmeadows::getInstancia();
+
+        $this->conexion = $conexionBD->getConexion();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * CONSULTAR TODOS LOS MEDICOS
+     * ==========================================================
+     */
+
+    public function obtenerTodos() {
+
+        $sql = "SELECT * FROM Medicos";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute();
+
+        return $consulta->fetchAll();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * CONSULTAR UN MEDICO POR SU ID
+     * ==========================================================
+     */
+
+    public function obtenerPorId($id) {
+
+        $sql = "SELECT * FROM Medicos WHERE idMedico = :idMedico";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->bindParam(":idMedico", $id, PDO::PARAM_INT);
+
+        $consulta->execute();
+
+        return $consulta->fetch();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * REGISTRAR UN MEDICO
+     * ==========================================================
+     */
+
+    public function registrar($datos) {
+
+        $sql = "INSERT INTO Medicos (
+                    nombre,
+                    primerApellido,
+                    segundoApellido,
+                    numeroDepartamento,
+                    ciudad,
+                    calle,
+                    numeroDomicilio,
+                    telefono
+                ) VALUES (
+                    :nombre,
+                    :primerApellido,
+                    :segundoApellido,
+                    :numeroDepartamento,
+                    :ciudad,
+                    :calle,
+                    :numeroDomicilio,
+                    :telefono
+                )";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->bindParam(":nombre", $datos["nombre"]);
+        $consulta->bindParam(":primerApellido", $datos["primerApellido"]);
+        $consulta->bindParam(":segundoApellido", $datos["segundoApellido"]);
+        $consulta->bindParam(":numeroDepartamento", $datos["numeroDepartamento"], PDO::PARAM_INT);
+        $consulta->bindParam(":ciudad", $datos["ciudad"]);
+        $consulta->bindParam(":calle", $datos["calle"]);
+        $consulta->bindParam(":numeroDomicilio", $datos["numeroDomicilio"], PDO::PARAM_INT);
+        $consulta->bindParam(":telefono", $datos["telefono"]);
+
+        $consulta->execute();
+
+        return $this->conexion->lastInsertId();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * ACTUALIZAR INFORMACION DE UN MEDICO
+     * ==========================================================
+     */
+
+    public function actualizar($id, $datos) {
+
+        $sql = "UPDATE Medicos SET
+                    nombre = :nombre,
+                    primerApellido = :primerApellido,
+                    segundoApellido = :segundoApellido,
+                    numeroDepartamento = :numeroDepartamento,
+                    ciudad = :ciudad,
+                    calle = :calle,
+                    numeroDomicilio = :numeroDomicilio,
+                    telefono = :telefono
+                WHERE idMedico = :idMedico";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->bindParam(":idMedico", $id, PDO::PARAM_INT);
+        $consulta->bindParam(":nombre", $datos["nombre"]);
+        $consulta->bindParam(":primerApellido", $datos["primerApellido"]);
+        $consulta->bindParam(":segundoApellido", $datos["segundoApellido"]);
+        $consulta->bindParam(":numeroDepartamento", $datos["numeroDepartamento"], PDO::PARAM_INT);
+        $consulta->bindParam(":ciudad", $datos["ciudad"]);
+        $consulta->bindParam(":calle", $datos["calle"]);
+        $consulta->bindParam(":numeroDomicilio", $datos["numeroDomicilio"], PDO::PARAM_INT);
+        $consulta->bindParam(":telefono", $datos["telefono"]);
+
+        $consulta->execute();
+
+        return $consulta->rowCount();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * ELIMINAR UN MEDICO
+     * ==========================================================
+     */
+
+    public function eliminar($id) {
+
+        $sql = "DELETE FROM Medicos WHERE idMedico = :idMedico";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->bindParam(":idMedico", $id, PDO::PARAM_INT);
+
+        $consulta->execute();
+
+        return $consulta->rowCount();
+
+    }
+
+}
+
+?>

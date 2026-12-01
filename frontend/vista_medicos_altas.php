@@ -1,3 +1,79 @@
+<?php
+session_start();
+
+require_once __DIR__ . "/../backend/controllers/MedicoController.php";
+
+
+/*
+ * ==========================================================
+ * PROCESAR REGISTRO DE MEDICO
+ * ==========================================================
+ */
+
+$resultadoRegistro = null;
+
+$valoresFormulario = $_POST;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $datosMedico = [
+
+        "nombre" => $_POST["nombre"] ?? "",
+
+        "primerApellido" => $_POST["primer_apellido"] ?? "",
+
+        "segundoApellido" => $_POST["segundo_apellido"] ?? "",
+
+        "numeroDepartamento" => $_POST["numero_departamento"] ?? "",
+
+        "ciudad" => $_POST["ciudad"] ?? "",
+
+        "calle" => $_POST["calle"] ?? "",
+
+        "numeroDomicilio" => $_POST["numero_domicilio"] ?? "",
+
+        "telefono" => $_POST["telefono"] ?? ""
+
+    ];
+
+    $controlador = new MedicoController();
+
+    $resultadoRegistro = $controlador->registrarMedico($datosMedico);
+
+    /*
+
+     * ------------------------------------------------------
+
+     * REGISTRO EXITOSO: GUARDAR MENSAJE Y REDIRIGIR
+
+     * ------------------------------------------------------
+
+     */
+
+    if ($resultadoRegistro["exito"] === true) {
+
+        $_SESSION["toast"] = [
+
+            "tipo" => "success",
+
+            "titulo" => "¡Médico registrado!",
+
+            "mensaje" => $resultadoRegistro["mensaje"],
+
+            "idMedico" => $resultadoRegistro["idMedico"]
+
+        ];
+
+        header("Location: vista_medicos.php");
+
+        exit;
+
+    }
+
+}
+
+?>
+
 <!DOCTYPE html>
 <html lang="es">
 
@@ -131,6 +207,46 @@
                 <div class="panel-formulario">
 
 
+                    <?php if ($resultadoRegistro !== null): ?>
+
+                        <?php if ($resultadoRegistro["exito"] === true): ?>
+
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+
+                                <strong>¡Registro exitoso!</strong>
+
+                                <?php echo htmlspecialchars($resultadoRegistro["mensaje"]); ?>
+
+                                <br>
+
+                                Número de médico registrado:
+
+                                <strong>
+                                    <?php echo htmlspecialchars((string) $resultadoRegistro["idMedico"]); ?>
+                                </strong>
+
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+                            </div>
+
+                        <?php else: ?>
+
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+
+                                <strong>Error en el registro.</strong>
+
+                                <?php echo htmlspecialchars($resultadoRegistro["mensaje"]); ?>
+
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+                            </div>
+
+                        
+                        <?php endif; ?>
+
+                <?php endif; ?>
+
+
                     <form action="#" method="POST">
 
 
@@ -159,6 +275,7 @@
                                     id="nombre"
                                     name="nombre"
                                     placeholder="Ingrese el nombre"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["nombre"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
 
@@ -176,6 +293,7 @@
                                     id="primer_apellido"
                                     name="primer_apellido"
                                     placeholder="Ingrese el primer apellido"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["primer_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
 
@@ -193,6 +311,8 @@
                                     id="segundo_apellido"
                                     name="segundo_apellido"
                                     placeholder="Ingrese el segundo apellido"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["segundo_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
+                                    required
                                 >
 
                             </div>
@@ -212,23 +332,77 @@
 
         <option value="" disabled selected>Seleccione un departamento</option>
 
-        <option value="1">Departamento 1</option>
-        <option value="2">Departamento 2</option>
-        <option value="3">Departamento 3</option>
-        <option value="4">Departamento 4</option>
-        <option value="5">Departamento 5</option>
-        <option value="6">Departamento 6</option>
-        <option value="7">Departamento 7</option>
-        <option value="8">Departamento 8</option>
-        <option value="9">Departamento 9</option>
-        <option value="10">Departamento 10</option>
-        <option value="11">Departamento 11</option>
-        <option value="12">Departamento 12</option>
-        <option value="13">Departamento 13</option>
-        <option value="14">Departamento 14</option>
-        <option value="15">Departamento 15</option>
-        <option value="16">Departamento 16</option>
-        <option value="17">Departamento 17</option>
+        <option value="1" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "1") ? "selected" : ""; ?>>
+            Departamento 1
+        </option>
+
+        <option value="2" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "2") ? "selected" : ""; ?>>
+            Departamento 2
+        </option>
+
+        <option value="3" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "3") ? "selected" : ""; ?>>
+            Departamento 3
+        </option>
+
+        <option value="4" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "4") ? "selected" : ""; ?>>
+            Departamento 4
+        </option>
+
+        <option value="5" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "5") ? "selected" : ""; ?>>
+            Departamento 5
+        </option>
+
+        <option value="6" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "6") ? "selected" : ""; ?>>
+            Departamento 6
+        </option>
+        
+                <option value="7" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "7") ? "selected" : ""; ?>>
+            Departamento 7
+        </option>
+
+        <option value="8" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "8") ? "selected" : ""; ?>>
+            Departamento 8
+        </option>
+
+        <option value="9" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "9") ? "selected" : ""; ?>>
+            Departamento 9
+        </option>
+
+        <option value="10" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "10") ? "selected" : ""; ?>>
+            Departamento 10
+        </option>
+
+        <option value="11" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "11") ? "selected" : ""; ?>>
+            Departamento 11
+        </option>
+
+        <option value="12" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "12") ? "selected" : ""; ?>>
+            Departamento 12
+        </option>
+
+        <option value="13" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "13") ? "selected" : ""; ?>>
+            Departamento 13
+        </option>
+
+        <option value="14" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "14") ? "selected" : ""; ?>>
+            Departamento 14
+        </option>
+
+        <option value="15" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "15") ? "selected" : ""; ?>>
+            Departamento 15
+        </option>
+        
+        <option value="16" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "16") ? "selected" : ""; ?>>
+            Departamento 16
+        </option>
+
+        <option value="17" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "17") ? "selected" : ""; ?>>
+            Departamento 17
+        </option>
+
+        
+
+        
 
     </select>
 
@@ -266,6 +440,7 @@
                                     id="ciudad"
                                     name="ciudad"
                                     placeholder="Ingrese la ciudad"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["ciudad"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
 
@@ -283,6 +458,7 @@
                                     id="calle"
                                     name="calle"
                                     placeholder="Ingrese la calle"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["calle"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
 
@@ -300,6 +476,7 @@
                                     id="numero_domicilio"
                                     name="numero_domicilio"
                                     placeholder="Ingrese el número de domicilio"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["numero_domicilio"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
 
@@ -317,6 +494,10 @@
                                     id="telefono"
                                     name="telefono"
                                     placeholder="Ingrese el número telefónico"
+                                    maxlength="10"
+                                    pattern="[0-9]{10}"
+                                    title="Ingrese exactamente 10 dígitos"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["telefono"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
 
