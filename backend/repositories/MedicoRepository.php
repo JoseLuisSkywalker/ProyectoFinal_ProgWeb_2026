@@ -62,6 +62,44 @@ class MedicoRepository implements MedicoRepositoryInterface {
 
     }
 
+    
+        /*
+     * ==========================================================
+     * BUSCAR MEDICOS
+     * ==========================================================
+     */
+
+    public function buscar($termino) {
+
+        $sql = "SELECT * FROM Medicos
+                WHERE CAST(idMedico AS CHAR) LIKE :idMedico
+                OR nombre LIKE :nombre
+                OR primerApellido LIKE :primerApellido
+                OR segundoApellido LIKE :segundoApellido
+                OR CAST(numeroDepartamento AS CHAR) LIKE :numeroDepartamento
+                ORDER BY idMedico ASC";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $parametro = "%" . $termino . "%";
+
+        $consulta->bindValue(":idMedico", $parametro, PDO::PARAM_STR);
+
+        $consulta->bindValue(":nombre", $parametro, PDO::PARAM_STR);
+
+        $consulta->bindValue(":primerApellido", $parametro, PDO::PARAM_STR);
+
+        $consulta->bindValue(":segundoApellido", $parametro, PDO::PARAM_STR);
+
+        $consulta->bindValue(":numeroDepartamento", $parametro, PDO::PARAM_STR);
+
+        $consulta->execute();
+
+        return $consulta->fetchAll();
+
+    }
+
+
 
     /*
      * ==========================================================

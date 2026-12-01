@@ -202,6 +202,7 @@ if (isset($_SESSION["toast"])) {
 
                         <input
                             type="search"
+                            id="buscarMedico"
                             class="campo-busqueda"
                             placeholder="Buscar médico por nombre, apellido o departamento..."
                         >
@@ -299,12 +300,13 @@ if (isset($_SESSION["toast"])) {
 
                             <!-- CUERPO DE LA TABLA -->
 
-                            <tbody>
+                            <tbody id="tablaMedicos">
 
-                                <!--
-                                    AQUÍ SE CARGARÁN LOS REGISTROS
-                                    OBTENIDOS DE LA BASE DE DATOS.
-                                -->
+                                <tr>
+                                    <td colspan="10" class="text-center">
+                                        Cargando médicos...
+                                    </td>
+                                </tr>
 
                             </tbody>
 
@@ -326,6 +328,9 @@ if (isset($_SESSION["toast"])) {
 
 
     </div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>  
+
 <script>
 
 /* ========================================
@@ -454,6 +459,221 @@ document.addEventListener("DOMContentLoaded", function() {
         toast.show();
 
     }
+
+});
+
+</script>
+
+<script>
+
+/*
+ * ==========================================================
+ * GESTION DE MEDICOS MEDIANTE AJAX
+ * ==========================================================
+ */
+
+
+/*
+ * ==========================================================
+ * FUNCION PARA CARGAR LOS MEDICOS
+ * ==========================================================
+ */
+
+function cargarMedicos(accion, termino = "") {
+
+    $.ajax({
+
+        url: "../backend/scripts/MedicoAjax.php",
+
+        type: "GET",
+
+        data: {
+
+            accion: accion,
+
+            termino: termino
+
+        },
+
+        dataType: "json",
+
+        success: function(medicos) {
+
+            mostrarMedicos(medicos);
+
+        },
+
+        error: function(xhr, estado, error) {
+
+            console.error("Error al consultar los médicos:");
+
+            console.error(error);
+
+            console.error(xhr.responseText);
+
+            $("#tablaMedicos").html(
+                '<tr><td colspan="10" class="text-center text-danger">' +
+                'Ocurrió un error al cargar los médicos.' +
+                '</td></tr>'
+            );
+
+        }
+
+    });
+
+}
+
+
+/*
+ * ==========================================================
+ * FUNCION PARA MOSTRAR LOS MEDICOS EN LA TABLA
+ * ==========================================================
+ */
+
+function mostrarMedicos(medicos) {
+
+    const tabla = $("#tablaMedicos");
+
+    tabla.empty();
+
+
+    /*
+     * ------------------------------------------------------
+     * VERIFICAR SI EXISTEN REGISTROS
+     * ------------------------------------------------------
+     */
+
+    if (!Array.isArray(medicos) || medicos.length === 0) {
+
+        tabla.append(
+            '<tr><td colspan="10" class="text-center">' +
+            'No se encontraron médicos registrados.' +
+            '</td></tr>'
+        );
+
+        return;
+
+    }
+
+
+    /*
+     * ------------------------------------------------------
+     * RECORRER LOS MEDICOS RECIBIDOS DESDE PHP
+     * ------------------------------------------------------
+     */
+
+    medicos.forEach(function(medico) {
+
+        const fila = $("<tr>");
+
+
+        /*
+         * --------------------------------------------------
+         * CREAR CELDAS DE INFORMACION
+         * --------------------------------------------------
+         */
+
+        fila.append(crearCelda(medico.idMedico));
+
+        fila.append(crearCelda(medico.nombre));
+
+        fila.append(crearCelda(medico.primerApellido));
+
+        fila.append(crearCelda(medico.segundoApellido));
+
+        fila.append(crearCelda(medico.numeroDepartamento));
+
+        fila.append(crearCelda(medico.ciudad));
+
+        fila.append(crearCelda(medico.calle));
+
+        fila.append(crearCelda(medico.numeroDomicilio));
+
+        fila.append(crearCelda(medico.telefono));
+
+
+        /*
+         * --------------------------------------------------
+         * COLUMNA DE ACCIONES
+         * --------------------------------------------------
+         */
+
+        const celdaAcciones = $("<td>");
+
+        celdaAcciones.text("—");
+
+        fila.append(celdaAcciones);
+
+
+        /*
+         * --------------------------------------------------
+         * AGREGAR FILA A LA TABLA
+         * --------------------------------------------------
+         */
+
+        tabla.append(fila);
+
+    });
+
+}
+
+
+/*
+ * ==========================================================
+ * FUNCION PARA CREAR CELDAS SEGURAS
+ * ==========================================================
+ */
+
+function crearCelda(valor) {
+
+    const celda = $("<td>");
+
+    celda.text(valor ?? "");
+
+    return celda;
+
+}
+
+
+/*
+ * ==========================================================
+ * CARGAR TODOS LOS MEDICOS AL ABRIR LA PAGINA
+ * ==========================================================
+ */
+
+$(document).ready(function() {
+
+    cargarMedicos("listar");
+
+
+    /*
+     * ------------------------------------------------------
+     * BUSQUEDA DINAMICA DE MEDICOS
+     * ------------------------------------------------------
+     */
+
+    $("#buscarMedico").on("input", function() {
+
+        const termino = $(this).val().trim();
+
+
+        /*
+         * --------------------------------------------------
+         * SI EL CAMPO ESTA VACIO, MOSTRAR TODOS LOS MEDICOS
+         * --------------------------------------------------
+         */
+
+        if (termino === "") {
+
+            cargarMedicos("listar");
+
+        } else {
+
+            cargarMedicos("buscar", termino);
+
+        }
+
+    });
 
 });
 

@@ -17,6 +17,23 @@ interface MedicoRepositoryInterface {
      * ==========================================================
      */
 
+
+
+
+    /*
+
+     * ==========================================================
+
+     * BUSCAR MEDICOS
+
+     * ==========================================================
+
+     */
+
+    public function buscar($termino);
+
+   
+
     public function obtenerPorId($id);
 
 

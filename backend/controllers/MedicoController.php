@@ -229,6 +229,52 @@ class MedicoController {
 
     }
 
+
+    /*
+     * ==========================================================
+     * CONSULTAR TODOS LOS MEDICOS
+     * ==========================================================
+     */
+
+    public function obtenerMedicos() {
+
+        try {
+
+            $medicos = $this->medicoRepository->obtenerTodos();
+
+            return $medicos;
+
+        } catch (PDOException $error) {
+
+            return [];
+
+        }
+
+    }
+
+
+    /*
+     * ==========================================================
+     * BUSCAR MEDICOS
+     * ==========================================================
+     */
+
+    public function buscarMedicos($termino) {
+
+        try {
+
+            $medicos = $this->medicoRepository->buscar($termino);
+
+            return $medicos;
+
+        } catch (PDOException $error) {
+
+            return [];
+
+        }
+
+    }
+
 }
 
 ?>
