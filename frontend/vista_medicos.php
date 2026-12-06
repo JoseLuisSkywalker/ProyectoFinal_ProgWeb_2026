@@ -598,11 +598,7 @@ function mostrarMedicos(medicos) {
          * --------------------------------------------------
          */
 
-        const celdaAcciones = $("<td>");
-
-        celdaAcciones.text("—");
-
-        fila.append(celdaAcciones);
+        fila.append(crearCeldaAcciones(medico.idMedico));
 
 
         /*
@@ -629,6 +625,81 @@ function crearCelda(valor) {
     const celda = $("<td>");
 
     celda.text(valor ?? "");
+
+    return celda;
+
+}
+
+
+/*
+ * ==========================================================
+ * FUNCION PARA CREAR LA CELDA DE ACCIONES
+ * ==========================================================
+ * Cada boton guarda el idMedico en el atributo data-id
+ * para conectar despues la funcionalidad de modificar
+ * y eliminar.
+ */
+
+const ICONO_LAPIZ =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" ' +
+    'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 20h9"/>' +
+    '<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' +
+    '</svg>';
+
+const ICONO_X =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" ' +
+    'fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M18 6 6 18"/>' +
+    '<path d="m6 6 12 12"/>' +
+    '</svg>';
+
+function crearCeldaAcciones(idMedico) {
+
+    const celda = $("<td>").addClass("celda-acciones");
+
+    const contenedor = $("<div>").addClass("acciones-medico");
+
+
+    /*
+     * ------------------------------------------------------
+     * BOTON MODIFICAR (NARANJA)
+     * ------------------------------------------------------
+     */
+
+    const botonModificar = $("<button>")
+        .attr({
+            type: "button",
+            title: "Modificar médico",
+            "aria-label": "Modificar médico " + idMedico,
+            "data-id": idMedico
+        })
+        .addClass("boton-accion boton-modificar")
+        .html(ICONO_LAPIZ);
+
+
+    /*
+     * ------------------------------------------------------
+     * BOTON ELIMINAR (ROJO)
+     * ------------------------------------------------------
+     */
+
+    const botonEliminar = $("<button>")
+        .attr({
+            type: "button",
+            title: "Eliminar médico",
+            "aria-label": "Eliminar médico " + idMedico,
+            "data-id": idMedico
+        })
+        .addClass("boton-accion boton-eliminar")
+        .html(ICONO_X);
+
+
+    contenedor.append(botonModificar, botonEliminar);
+
+    celda.append(contenedor);
 
     return celda;
 

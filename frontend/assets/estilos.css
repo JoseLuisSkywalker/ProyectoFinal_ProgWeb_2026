@@ -947,6 +947,92 @@ body {
 }
 
 
+/* COLUMNA DE ACCIONES */
+
+.celda-acciones {
+
+    white-space: nowrap;
+
+}
+
+.acciones-medico {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+}
+
+
+/* BOTONES DE ACCIÓN (MODIFICAR / ELIMINAR) */
+
+.boton-accion {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 34px;
+
+    height: 34px;
+
+    padding: 0;
+
+    color: white;
+
+    border: none;
+
+    border-radius: 6px;
+
+    cursor: pointer;
+
+    transition: 0.3s;
+
+}
+
+.boton-accion:focus-visible {
+
+    outline: 2px solid #173c35;
+
+    outline-offset: 2px;
+
+}
+
+
+/* BOTÓN MODIFICAR (NARANJA) */
+
+.boton-modificar {
+
+    background-color: #f0880a;
+
+}
+
+.boton-modificar:hover {
+
+    background-color: #d17304;
+
+}
+
+
+/* BOTÓN ELIMINAR (ROJO) */
+
+.boton-eliminar {
+
+    background-color: #dc3545;
+
+}
+
+.boton-eliminar:hover {
+
+    background-color: #b52a37;
+
+}
+
+
 /* PIE DE TABLA */
 
 .tabla-pie {
