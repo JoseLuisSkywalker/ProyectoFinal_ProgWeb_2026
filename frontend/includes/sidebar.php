@@ -73,7 +73,7 @@ $rutaActual = $_SERVER['PHP_SELF'];
 
     <!-- PACIENTES -->
 
-    <a href="/Wellmeadows_Hospital/views/pacientes/index.php"
+    <a href="../frontend/vista_pacientes.php"
        class="menu-opcion <?php echo (strpos($rutaActual, '/pacientes/') !== false) ? 'activo' : ''; ?>">
 
         <span class="icono">♙</span>
