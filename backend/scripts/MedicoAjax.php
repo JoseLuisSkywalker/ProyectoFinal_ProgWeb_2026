@@ -33,7 +33,7 @@ $controlador = new MedicoController();
  * ==========================================================
  */
 
-$accion = $_GET["accion"] ?? "";
+$accion = $_POST["accion"] ?? $_GET["accion"] ?? "";
 
 
 /*
@@ -66,6 +66,45 @@ if ($accion === "buscar") {
     $medicos = $controlador->buscarMedicos($termino);
 
     echo json_encode($medicos);
+
+    exit;
+
+}
+
+
+/*
+ * ==========================================================
+ * ELIMINAR MEDICO
+ * ==========================================================
+ * Solo se acepta por POST porque modifica la base de datos.
+ */
+
+if ($accion === "eliminar") {
+
+    if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+
+        http_response_code(405);
+
+        echo json_encode([
+            "exito" => false,
+            "mensaje" => "La eliminacion solo se permite por POST."
+        ]);
+
+        exit;
+
+    }
+
+    $idMedico = $_POST["idMedico"] ?? "";
+
+    $resultado = $controlador->eliminarMedico($idMedico);
+
+    if ($resultado["exito"] === false) {
+
+        http_response_code(400);
+
+    }
+
+    echo json_encode($resultado);
 
     exit;
 

@@ -1357,6 +1357,140 @@ body {
 }
 
 
+/* BOTÓN MODIFICAR MÉDICO (FORMULARIO DE CAMBIOS) */
+
+.boton-guardar-cambios {
+
+    background-color: #f0880a;
+
+}
+
+.boton-guardar-cambios:hover {
+
+    background-color: #d17304;
+
+}
+
+
+/* TOAST DE MÉDICO ELIMINADO (ROJO) */
+
+.toast-eliminado {
+
+    color: white;
+
+    background-color: #dc3545;
+
+}
+
+.toast-eliminado .toast-header {
+
+    color: #842029;
+
+    background-color: #f8d7da;
+
+}
+
+
+/* POP-UP DE CONFIRMACIÓN PARA ELIMINAR */
+
+.modal-eliminar {
+
+    border: none;
+
+    border-radius: 8px;
+
+}
+
+.modal-eliminar .modal-title {
+
+    color: #173c35;
+
+    font-size: 17px;
+
+    font-weight: bold;
+
+}
+
+.modal-eliminar .modal-body p {
+
+    color: #555;
+
+    font-size: 14px;
+
+}
+
+.aviso-eliminar {
+
+    padding: 10px 12px;
+
+    color: #842029 !important;
+
+    background-color: #f8d7da;
+
+    border-radius: 6px;
+
+    font-size: 13px !important;
+
+    margin-bottom: 0;
+
+}
+
+.boton-confirmar-eliminar {
+
+    padding: 12px 20px;
+
+    background-color: #dc3545;
+
+    color: white;
+
+    border: none;
+
+    border-radius: 6px;
+
+    font-size: 13px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: 0.3s;
+
+}
+
+.boton-confirmar-eliminar:hover {
+
+    background-color: #b52a37;
+
+}
+
+.boton-confirmar-eliminar:disabled {
+
+    opacity: 0.6;
+
+    cursor: not-allowed;
+
+}
+
+
+/* TOAST DE MÉDICO MODIFICADO (NARANJA) */
+
+.toast-modificado {
+
+    color: white;
+
+    background-color: #f0880a;
+
+}
+
+.toast-modificado .toast-header {
+
+    color: #8a4b00;
+
+    background-color: #fff3e3;
+
+}
+
+
 /* RESPONSIVE */
 
 @media (max-width: 900px) {

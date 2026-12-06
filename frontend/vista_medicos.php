@@ -19,6 +19,35 @@ if (isset($_SESSION["toast"])) {
 
 }
 
+
+/*
+ * ==========================================================
+ * ESTILO Y ETIQUETA DEL TOAST SEGUN SU TIPO
+ * ==========================================================
+ * success    -> verde  (alta de medico)
+ * modificado -> naranja (cambio de medico)
+ */
+
+$clasesToast = [
+
+    "success" => "text-bg-success",
+
+    "modificado" => "toast-modificado"
+
+];
+
+$claseToast = "text-bg-success";
+
+$etiquetaToast = "Número de médico registrado:";
+
+if ($toast !== null) {
+
+    $claseToast = $clasesToast[$toast["tipo"] ?? "success"] ?? "text-bg-success";
+
+    $etiquetaToast = $toast["etiqueta"] ?? $etiquetaToast;
+
+}
+
 ?>
 
 
@@ -76,7 +105,7 @@ if (isset($_SESSION["toast"])) {
 
         <div
             id="toastRegistro"
-            class="toast text-bg-success border-0"
+            class="toast <?php echo $claseToast; ?> border-0"
             role="alert"
             aria-live="assertive"
             aria-atomic="true"
@@ -109,7 +138,7 @@ if (isset($_SESSION["toast"])) {
 
                 <br>
 
-                Número de médico registrado:
+                <?php echo htmlspecialchars($etiquetaToast); ?>
 
                 <strong>
 
@@ -328,6 +357,143 @@ if (isset($_SESSION["toast"])) {
 
 
     </div>
+
+<!-- ========================================
+     POP-UP DE CONFIRMACIÓN PARA ELIMINAR
+========================================= -->
+
+<div
+    class="modal fade"
+    id="modalEliminarMedico"
+    tabindex="-1"
+    aria-labelledby="tituloModalEliminar"
+    aria-hidden="true"
+>
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content modal-eliminar">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title" id="tituloModalEliminar">
+
+                    Eliminar médico
+
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar"
+                ></button>
+
+            </div>
+
+
+            <div class="modal-body">
+
+                <p>
+
+                    ¿Está seguro de que desea eliminar al médico
+                    <strong id="nombreMedicoEliminar"></strong>
+                    (ID <strong id="idMedicoEliminar"></strong>)?
+
+                </p>
+
+                <p class="aviso-eliminar">
+
+                    Esta acción no se puede deshacer. También se eliminarán
+                    los pacientes asignados a este médico y sus citas.
+
+                </p>
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="boton-cancelar"
+                    data-bs-dismiss="modal"
+                >
+
+                    Cancelar
+
+                </button>
+
+                <button
+                    type="button"
+                    class="boton-confirmar-eliminar"
+                    id="botonConfirmarEliminar"
+                >
+
+                    Sí, eliminar
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================
+     TOAST DE MÉDICO ELIMINADO (ROJO)
+========================================= -->
+
+<div class="toast-container position-fixed top-0 end-0 p-3">
+
+    <div
+        id="toastEliminado"
+        class="toast toast-eliminado border-0"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        data-bs-delay="4000"
+    >
+
+        <div class="toast-header">
+
+            <strong class="me-auto" id="toastEliminadoTitulo">
+
+                ¡Médico eliminado!
+
+            </strong>
+
+            <small>Ahora</small>
+
+            <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="toast"
+                aria-label="Cerrar"
+            ></button>
+
+        </div>
+
+
+        <div class="toast-body">
+
+            <span id="toastEliminadoMensaje"></span>
+
+            <br>
+
+            Número de médico eliminado:
+
+            <strong id="toastEliminadoId"></strong>
+
+        </div>
+
+    </div>
+
+</div>
+
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>  
 
@@ -598,7 +764,7 @@ function mostrarMedicos(medicos) {
          * --------------------------------------------------
          */
 
-        fila.append(crearCeldaAcciones(medico.idMedico));
+        fila.append(crearCeldaAcciones(medico));
 
 
         /*
@@ -656,7 +822,16 @@ const ICONO_X =
     '<path d="m6 6 12 12"/>' +
     '</svg>';
 
-function crearCeldaAcciones(idMedico) {
+function crearCeldaAcciones(medico) {
+
+    const idMedico = medico.idMedico;
+
+    const nombreCompleto = [
+        medico.nombre,
+        medico.primerApellido,
+        medico.segundoApellido
+    ].filter(Boolean).join(" ");
+
 
     const celda = $("<td>").addClass("celda-acciones");
 
@@ -691,7 +866,8 @@ function crearCeldaAcciones(idMedico) {
             type: "button",
             title: "Eliminar médico",
             "aria-label": "Eliminar médico " + idMedico,
-            "data-id": idMedico
+            "data-id": idMedico,
+            "data-nombre": nombreCompleto
         })
         .addClass("boton-accion boton-eliminar")
         .html(ICONO_X);
@@ -702,6 +878,63 @@ function crearCeldaAcciones(idMedico) {
     celda.append(contenedor);
 
     return celda;
+
+}
+
+
+/*
+ * ==========================================================
+ * FUNCIONES DE APOYO PARA ELIMINAR
+ * ==========================================================
+ */
+
+function recargarTabla() {
+
+    const termino = $("#buscarMedico").val().trim();
+
+    if (termino === "") {
+
+        cargarMedicos("listar");
+
+    } else {
+
+        cargarMedicos("buscar", termino);
+
+    }
+
+}
+
+function mostrarToastEliminado(respuesta) {
+
+    $("#toastEliminadoTitulo").text("¡Médico eliminado!");
+
+    $("#toastEliminadoMensaje").text(respuesta.mensaje);
+
+    $("#toastEliminadoId").text(respuesta.idMedico);
+
+    bootstrap.Toast.getOrCreateInstance(
+        document.getElementById("toastEliminado")
+    ).show();
+
+}
+
+function alertarErrorEliminar(mensaje) {
+
+    $("#toastEliminadoTitulo").text("No se pudo eliminar");
+
+    $("#toastEliminadoMensaje").text(mensaje);
+
+    $("#toastEliminadoId").text(idMedicoPorEliminarTexto());
+
+    bootstrap.Toast.getOrCreateInstance(
+        document.getElementById("toastEliminado")
+    ).show();
+
+}
+
+function idMedicoPorEliminarTexto() {
+
+    return $("#idMedicoEliminar").text();
 
 }
 
@@ -722,6 +955,119 @@ $(document).ready(function() {
      * BUSQUEDA DINAMICA DE MEDICOS
      * ------------------------------------------------------
      */
+
+    /*
+     * ------------------------------------------------------
+     * BOTON MODIFICAR: ABRIR FORMULARIO DE CAMBIOS
+     * ------------------------------------------------------
+     * Se usa delegacion de eventos porque las filas se
+     * crean dinamicamente con AJAX.
+     */
+
+    $("#tablaMedicos").on("click", ".boton-modificar", function() {
+
+        const idMedico = $(this).data("id");
+
+        window.location.href =
+            "vista_medicos_cambios.php?id=" + encodeURIComponent(idMedico);
+
+    });
+
+
+    /*
+     * ------------------------------------------------------
+     * BOTON ELIMINAR: ABRIR POP-UP DE CONFIRMACION
+     * ------------------------------------------------------
+     */
+
+    const modalEliminar = new bootstrap.Modal(
+        document.getElementById("modalEliminarMedico")
+    );
+
+    let idMedicoPorEliminar = null;
+
+    $("#tablaMedicos").on("click", ".boton-eliminar", function() {
+
+        idMedicoPorEliminar = $(this).data("id");
+
+        // .text() evita insertar HTML de la base de datos
+        $("#idMedicoEliminar").text(idMedicoPorEliminar);
+
+        $("#nombreMedicoEliminar").text($(this).data("nombre") || "");
+
+        modalEliminar.show();
+
+    });
+
+
+    /*
+     * ------------------------------------------------------
+     * CONFIRMAR ELIMINACION
+     * ------------------------------------------------------
+     */
+
+    $("#botonConfirmarEliminar").on("click", function() {
+
+        if (idMedicoPorEliminar === null) {
+
+            return;
+
+        }
+
+        const boton = $(this);
+
+        boton.prop("disabled", true);
+
+        $.ajax({
+
+            url: "../backend/scripts/MedicoAjax.php",
+
+            type: "POST",
+
+            data: {
+
+                accion: "eliminar",
+
+                idMedico: idMedicoPorEliminar
+
+            },
+
+            dataType: "json",
+
+            success: function(respuesta) {
+
+                modalEliminar.hide();
+
+                mostrarToastEliminado(respuesta);
+
+                recargarTabla();
+
+            },
+
+            error: function(xhr) {
+
+                modalEliminar.hide();
+
+                const respuesta = xhr.responseJSON || {
+                    mensaje: "Ocurrió un error al eliminar el médico."
+                };
+
+                alertarErrorEliminar(respuesta.mensaje);
+
+            },
+
+            complete: function() {
+
+                boton.prop("disabled", false);
+
+                idMedicoPorEliminar = null;
+
+            }
+
+        });
+
+    });
+
 
     $("#buscarMedico").on("input", function() {
 

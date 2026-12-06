@@ -1,21 +1,31 @@
 <?php
 
 require_once __DIR__ . "/../factories/RepositoryFactory.php";
+require_once __DIR__ . "/../interfaces/MedicoRepositoryInterface.php";
 
 class MedicoController {
 
-    private $medicoRepository;
+    /*
+     * ----------------------------------------------------------
+     * EL CONTROLADOR DEPENDE DE LA INTERFAZ, NO DE LA CLASE
+     * CONCRETA (INVERSION DE DEPENDENCIAS)
+     * ----------------------------------------------------------
+     */
+
+    private MedicoRepositoryInterface $medicoRepository;
 
 
     /*
      * ==========================================================
      * CONSTRUCTOR
      * ==========================================================
+     * Si no se recibe un repositorio, se solicita a la fabrica.
      */
 
-    public function __construct() {
+    public function __construct(?MedicoRepositoryInterface $medicoRepository = null) {
 
-        $this->medicoRepository = RepositoryFactory::crearMedicoRepository();
+        $this->medicoRepository = $medicoRepository
+            ?? RepositoryFactory::crearMedicoRepository();
 
     }
 
@@ -27,6 +37,312 @@ class MedicoController {
      */
 
     public function registrarMedico($datos) {
+
+        /*
+         * ------------------------------------------------------
+         * VALIDAR Y LIMPIAR LOS DATOS DEL MEDICO
+         * ------------------------------------------------------
+         */
+
+        $validacion = $this->validarDatosMedico($datos);
+
+        if ($validacion["exito"] === false) {
+
+            return $validacion;
+
+        }
+
+        $datosMedico = $validacion["datos"];
+
+
+        /*
+         * ------------------------------------------------------
+         * EJECUTAR REGISTRO MEDIANTE EL REPOSITORIO
+         * ------------------------------------------------------
+         */
+
+        try {
+
+            $idMedico = $this->medicoRepository->registrar($datosMedico);
+
+            return [
+
+                "exito" => true,
+
+                "mensaje" => "El medico se registro correctamente.",
+
+                "idMedico" => $idMedico
+
+            ];
+
+        } catch (PDOException $error) {
+
+            return [
+
+                "exito" => false,
+
+                "mensaje" => "Ocurrio un error al registrar el medico."
+
+            ];
+
+        }
+
+    }
+
+
+    /*
+     * ==========================================================
+     * CONSULTAR TODOS LOS MEDICOS
+     * ==========================================================
+     */
+
+    public function obtenerMedicos() {
+
+        try {
+
+            $medicos = $this->medicoRepository->obtenerTodos();
+
+            return $medicos;
+
+        } catch (PDOException $error) {
+
+            return [];
+
+        }
+
+    }
+
+
+    /*
+     * ==========================================================
+     * BUSCAR MEDICOS
+     * ==========================================================
+     */
+
+    public function buscarMedicos($termino) {
+
+        try {
+
+            $medicos = $this->medicoRepository->buscar($termino);
+
+            return $medicos;
+
+        } catch (PDOException $error) {
+
+            return [];
+
+        }
+
+    }
+
+
+    /*
+     * ==========================================================
+     * CONSULTAR UN MEDICO POR SU ID
+     * ==========================================================
+     * Devuelve el arreglo del medico o null si no existe.
+     */
+
+    public function obtenerMedicoPorId($id) {
+
+        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+
+            return null;
+
+        }
+
+        try {
+
+            $medico = $this->medicoRepository->obtenerPorId((int) $id);
+
+            return $medico !== false ? $medico : null;
+
+        } catch (PDOException $error) {
+
+            return null;
+
+        }
+
+    }
+
+
+    /*
+     * ==========================================================
+     * ACTUALIZAR MEDICO
+     * ==========================================================
+     */
+
+    public function actualizarMedico($id, $datos) {
+
+        /*
+         * ------------------------------------------------------
+         * VALIDAR EL ID DEL MEDICO
+         * ------------------------------------------------------
+         */
+
+        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+
+            return [
+                "exito" => false,
+                "mensaje" => "El identificador del medico no es valido."
+            ];
+
+        }
+
+        $id = (int) $id;
+
+
+        /*
+         * ------------------------------------------------------
+         * VALIDAR Y LIMPIAR LOS DATOS DEL MEDICO
+         * (MISMAS REGLAS QUE EN EL REGISTRO)
+         * ------------------------------------------------------
+         */
+
+        $validacion = $this->validarDatosMedico($datos);
+
+        if ($validacion["exito"] === false) {
+
+            return $validacion;
+
+        }
+
+        $datosMedico = $validacion["datos"];
+
+
+        /*
+         * ------------------------------------------------------
+         * EJECUTAR ACTUALIZACION MEDIANTE EL REPOSITORIO
+         * ------------------------------------------------------
+         */
+
+        try {
+
+            /*
+             * Verificar que el medico exista. Se revisa antes porque
+             * UPDATE devuelve 0 filas tambien cuando no hubo cambios.
+             */
+
+            if ($this->medicoRepository->obtenerPorId($id) === false) {
+
+                return [
+                    "exito" => false,
+                    "mensaje" => "El medico que intenta modificar no existe."
+                ];
+
+            }
+
+            $this->medicoRepository->actualizar($id, $datosMedico);
+
+            return [
+
+                "exito" => true,
+
+                "mensaje" => "El medico se modifico correctamente.",
+
+                "idMedico" => $id
+
+            ];
+
+        } catch (PDOException $error) {
+
+            return [
+
+                "exito" => false,
+
+                "mensaje" => "Ocurrio un error al modificar el medico."
+
+            ];
+
+        }
+
+    }
+
+
+    /*
+     * ==========================================================
+     * ELIMINAR MEDICO
+     * ==========================================================
+     * Nota: por la llave foranea con ON DELETE CASCADE, al
+     * eliminar un medico tambien se eliminan sus pacientes y
+     * las citas de esos pacientes.
+     */
+
+    public function eliminarMedico($id) {
+
+        /*
+         * ------------------------------------------------------
+         * VALIDAR EL ID DEL MEDICO
+         * ------------------------------------------------------
+         */
+
+        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+
+            return [
+                "exito" => false,
+                "mensaje" => "El identificador del medico no es valido."
+            ];
+
+        }
+
+        $id = (int) $id;
+
+
+        /*
+         * ------------------------------------------------------
+         * EJECUTAR ELIMINACION MEDIANTE EL REPOSITORIO
+         * ------------------------------------------------------
+         */
+
+        try {
+
+            $filasEliminadas = $this->medicoRepository->eliminar($id);
+
+            if ($filasEliminadas === 0) {
+
+                return [
+                    "exito" => false,
+                    "mensaje" => "El medico que intenta eliminar no existe."
+                ];
+
+            }
+
+            return [
+
+                "exito" => true,
+
+                "mensaje" => "El medico se elimino correctamente.",
+
+                "idMedico" => $id
+
+            ];
+
+        } catch (PDOException $error) {
+
+            return [
+
+                "exito" => false,
+
+                "mensaje" => "Ocurrio un error al eliminar el medico."
+
+            ];
+
+        }
+
+    }
+
+
+    /*
+     * ==========================================================
+     * VALIDAR DATOS DEL MEDICO
+     * ==========================================================
+     * Reglas compartidas por el registro y la modificacion.
+     * Devuelve ["exito" => false, "mensaje" => ...] si hay un
+     * error, o ["exito" => true, "datos" => [...]] si todo es
+     * correcto.
+     */
+
+    private function validarDatosMedico($datos) {
 
         /*
          * ------------------------------------------------------
@@ -174,104 +490,31 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        $datosMedico = [
+        return [
 
-            "nombre" => $nombre,
+            "exito" => true,
 
-            "primerApellido" => $primerApellido,
+            "datos" => [
 
-            "segundoApellido" => $segundoApellido,
+                "nombre" => $nombre,
 
-            "numeroDepartamento" => (int) $numeroDepartamento,
+                "primerApellido" => $primerApellido,
 
-            "ciudad" => $ciudad,
+                "segundoApellido" => $segundoApellido,
 
-            "calle" => $calle,
+                "numeroDepartamento" => (int) $numeroDepartamento,
 
-            "numeroDomicilio" => (int) $numeroDomicilio,
+                "ciudad" => $ciudad,
 
-            "telefono" => $telefono
+                "calle" => $calle,
+
+                "numeroDomicilio" => (int) $numeroDomicilio,
+
+                "telefono" => $telefono
+
+            ]
 
         ];
-
-
-        /*
-         * ------------------------------------------------------
-         * EJECUTAR REGISTRO MEDIANTE EL REPOSITORIO
-         * ------------------------------------------------------
-         */
-
-        try {
-
-            $idMedico = $this->medicoRepository->registrar($datosMedico);
-
-            return [
-
-                "exito" => true,
-
-                "mensaje" => "El medico se registro correctamente.",
-
-                "idMedico" => $idMedico
-
-            ];
-
-        } catch (PDOException $error) {
-
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al registrar el medico."
-
-            ];
-
-        }
-
-    }
-
-
-    /*
-     * ==========================================================
-     * CONSULTAR TODOS LOS MEDICOS
-     * ==========================================================
-     */
-
-    public function obtenerMedicos() {
-
-        try {
-
-            $medicos = $this->medicoRepository->obtenerTodos();
-
-            return $medicos;
-
-        } catch (PDOException $error) {
-
-            return [];
-
-        }
-
-    }
-
-
-    /*
-     * ==========================================================
-     * BUSCAR MEDICOS
-     * ==========================================================
-     */
-
-    public function buscarMedicos($termino) {
-
-        try {
-
-            $medicos = $this->medicoRepository->buscar($termino);
-
-            return $medicos;
-
-        } catch (PDOException $error) {
-
-            return [];
-
-        }
 
     }
 
