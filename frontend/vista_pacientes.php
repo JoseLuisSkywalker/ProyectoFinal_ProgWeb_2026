@@ -838,9 +838,7 @@ function crearCelda(valor) {
  * ==========================================================
  * FUNCION PARA CREAR LA CELDA DE ACCIONES
  * ==========================================================
- * Cada boton guarda el idPaciente en el atributo data-id
- * para conectar despues la funcionalidad de modificar
- * y eliminar.
+
  */
 
 const ICONO_LAPIZ =
@@ -997,8 +995,6 @@ $(document).ready(function() {
      * ------------------------------------------------------
      * BOTON MODIFICAR: ABRIR FORMULARIO DE CAMBIOS
      * ------------------------------------------------------
-     * Se usa delegacion de eventos porque las filas se
-     * crean dinamicamente con AJAX.
      */
 
     $("#tablaPacientes").on("click", ".boton-modificar", function() {
@@ -1027,7 +1023,6 @@ $(document).ready(function() {
 
         idPacientePorEliminar = $(this).data("id");
 
-        // .text() evita insertar HTML de la base de datos
         $("#idPacienteEliminar").text(idPacientePorEliminar);
 
         $("#nombrePacienteEliminar").text($(this).data("nombre") || "");

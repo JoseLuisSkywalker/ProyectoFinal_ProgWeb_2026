@@ -1,0 +1,653 @@
+<?php
+session_start();
+
+require_once __DIR__ . "/../backend/controllers/PacienteController.php";
+
+
+/*
+ * ==========================================================
+ * CREAR CONTROLADOR Y CONSULTAR MEDICOS PARA EL SELECT
+ * ==========================================================
+ */
+
+$controlador = new PacienteController();
+
+$medicos = $controlador->obtenerMedicosDisponibles();
+
+
+/*
+ * ==========================================================
+ * PROCESAR REGISTRO DE PACIENTE
+ * ==========================================================
+ */
+
+$resultadoRegistro = null;
+
+$valoresFormulario = $_POST;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $datosPaciente = [
+
+        "nombre" => $_POST["nombre"] ?? "",
+
+        "primerApellido" => $_POST["primer_apellido"] ?? "",
+
+        "segundoApellido" => $_POST["segundo_apellido"] ?? "",
+
+        "telefono" => $_POST["telefono"] ?? "",
+
+        "fechaNacimiento" => $_POST["fecha_nacimiento"] ?? "",
+
+        "sexo" => $_POST["sexo"] ?? "",
+
+        "estadoCivil" => $_POST["estado_civil"] ?? "",
+
+        "idMedico" => $_POST["id_medico"] ?? ""
+
+    ];
+
+    $resultadoRegistro = $controlador->registrarPaciente($datosPaciente);
+
+    /*
+     * ------------------------------------------------------
+     * REGISTRO EXITOSO: GUARDAR MENSAJE Y REDIRIGIR
+     * ------------------------------------------------------
+     */
+
+    if ($resultadoRegistro["exito"] === true) {
+
+        $_SESSION["toast"] = [
+
+            "tipo" => "success",
+
+            "titulo" => "¡Paciente registrado!",
+
+            "mensaje" => $resultadoRegistro["mensaje"],
+
+            "idPaciente" => $resultadoRegistro["idPaciente"]
+
+        ];
+
+        header("Location: vista_pacientes.php");
+
+        exit;
+
+    }
+
+}
+
+
+/*
+ * ==========================================================
+ * OPCIONES DE LOS SELECT
+ * ==========================================================
+ */
+
+$estadosCiviles = PacienteController::ESTADOS_CIVILES;
+
+$fechaHoy = date("Y-m-d");
+
+?>
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+        crossorigin="anonymous">
+
+    <link rel="stylesheet" href="assets/estilos.css">
+
+    <title>Alta de Pacientes</title>
+
+</head>
+
+<body>
+
+    <!-- ========================================
+         CONTENEDOR PRINCIPAL
+    ========================================= -->
+
+    <div class="contenedor-principal">
+
+
+        <!-- ========================================
+             MENÚ LATERAL
+        ========================================= -->
+
+         <?php include 'includes/sidebar.php'; ?>
+
+        <!-- FONDO OSCURO PARA EL MENÚ LATERAL -->
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+
+
+        <!-- ========================================
+             CONTENIDO PRINCIPAL
+        ========================================= -->
+
+        <main class="contenido">
+
+
+            <!-- ENCABEZADO SUPERIOR -->
+
+            <header class="header">
+
+             <!-- BOTÓN PARA ABRIR EL SIDEBAR -->
+
+    <button
+
+        type="button"
+
+        class="boton-menu"
+
+        id="botonMenu"
+
+        aria-label="Abrir menú lateral"
+
+        aria-expanded="false">
+
+        ☰
+
+    </button>
+
+                <div>
+
+                    <h1>Gestión de Pacientes</h1>
+
+                    <p>Registro de nuevos pacientes</p>
+
+                </div>
+
+
+                <!-- USUARIO ACTUAL -->
+
+                <div class="usuario">
+
+                    <div class="usuario-avatar">
+
+                        A
+
+                    </div>
+
+                    <div>
+
+                        <strong>Administrador</strong>
+
+                        <span>Administrador del sistema</span>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+
+
+            <!-- ========================================
+                 FORMULARIO DE ALTA DE PACIENTES
+            ========================================= -->
+
+            <section class="contenido-vista">
+
+
+                <!-- ENCABEZADO DEL FORMULARIO -->
+
+                <div class="encabezado-modulo">
+
+                    <div>
+
+                        <h2>Registrar nuevo paciente</h2>
+
+                        <p>Complete los siguientes campos para registrar un paciente en el sistema.</p>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ========================================
+                     PANEL DEL FORMULARIO
+                ========================================= -->
+
+                <div class="panel-formulario">
+
+
+                    <?php if ($resultadoRegistro !== null): ?>
+
+                        <?php if ($resultadoRegistro["exito"] === true): ?>
+
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+
+                                <strong>¡Registro exitoso!</strong>
+
+                                <?php echo htmlspecialchars($resultadoRegistro["mensaje"]); ?>
+
+                                <br>
+
+                                Número de paciente registrado:
+
+                                <strong>
+                                    <?php echo htmlspecialchars((string) $resultadoRegistro["idPaciente"]); ?>
+                                </strong>
+
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+                            </div>
+
+                        <?php else: ?>
+
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+
+                                <strong>Error en el registro.</strong>
+
+                                <?php echo htmlspecialchars($resultadoRegistro["mensaje"]); ?>
+
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+                            </div>
+
+                        
+                        <?php endif; ?>
+
+                <?php endif; ?>
+
+
+                    <form action="vista_pacientes_altas.php" method="POST">
+
+
+                        <?php if (empty($medicos)): ?>
+
+                            <div class="alert alert-warning" role="alert">
+
+                                <strong>No hay médicos registrados.</strong>
+
+                                Para asignar un paciente primero registre al menos un médico.
+
+                            </div>
+
+                        <?php endif; ?>
+
+
+                        <!-- DATOS PERSONALES -->
+
+                        <div class="seccion-formulario">
+
+                            <h3>Información personal</h3>
+
+                            <p>Datos de identificación del paciente.</p>
+
+                        </div>
+
+
+                        <div class="formulario-grid">
+
+
+                            <!-- NOMBRE -->
+
+                            <div class="campo-formulario">
+
+                                <label for="nombre">Nombre</label>
+
+                                <input
+                                    type="text"
+                                    id="nombre"
+                                    name="nombre"
+                                    placeholder="Ingrese el nombre"
+                                    maxlength="45"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["nombre"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <!-- PRIMER APELLIDO -->
+
+                            <div class="campo-formulario">
+
+                                <label for="primer_apellido">Primer apellido</label>
+
+                                <input
+                                    type="text"
+                                    id="primer_apellido"
+                                    name="primer_apellido"
+                                    placeholder="Ingrese el primer apellido"
+                                    maxlength="45"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["primer_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <!-- SEGUNDO APELLIDO -->
+
+                            <div class="campo-formulario">
+
+                                <label for="segundo_apellido">Segundo apellido</label>
+
+                                <input
+                                    type="text"
+                                    id="segundo_apellido"
+                                    name="segundo_apellido"
+                                    placeholder="Ingrese el segundo apellido"
+                                    maxlength="45"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["segundo_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <!-- FECHA DE NACIMIENTO -->
+
+                            <div class="campo-formulario">
+
+                                <label for="fecha_nacimiento">Fecha de nacimiento</label>
+
+                                <input
+                                    type="date"
+                                    id="fecha_nacimiento"
+                                    name="fecha_nacimiento"
+                                    min="1900-01-01"
+                                    max="<?php echo $fechaHoy; ?>"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["fecha_nacimiento"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <!-- SEXO -->
+
+                            <div class="campo-formulario">
+
+                                <label for="sexo">Sexo</label>
+
+                                <select
+                                    id="sexo"
+                                    name="sexo"
+                                    required
+                                >
+
+                                    <option value="" disabled <?php echo (($valoresFormulario["sexo"] ?? "") === "") ? "selected" : ""; ?>>Seleccione el sexo</option>
+
+                                    <?php foreach (PacienteController::SEXOS as $valorSexo => $textoSexo): ?>
+
+                                        <option value="<?php echo $valorSexo; ?>" <?php echo (($valoresFormulario["sexo"] ?? "") === $valorSexo) ? "selected" : ""; ?>>
+                                            <?php echo $textoSexo; ?>
+                                        </option>
+
+                                    <?php endforeach; ?>
+
+                                </select>
+
+                            </div>
+
+
+                            <!-- ESTADO CIVIL (OPCIONAL) -->
+
+                            <div class="campo-formulario">
+
+                                <label for="estado_civil">Estado civil (opcional)</label>
+
+                                <select
+                                    id="estado_civil"
+                                    name="estado_civil"
+                                >
+
+                                    <option value="">Sin especificar</option>
+
+                                    <?php foreach ($estadosCiviles as $estado): ?>
+
+                                        <option value="<?php echo htmlspecialchars($estado, ENT_QUOTES, "UTF-8"); ?>" <?php echo ((string) ($valoresFormulario["estado_civil"] ?? "") === $estado) ? "selected" : ""; ?>>
+                                            <?php echo htmlspecialchars($estado, ENT_QUOTES, "UTF-8"); ?>
+                                        </option>
+
+                                    <?php endforeach; ?>
+
+                                </select>
+
+                            </div>
+
+
+                        </div>
+
+
+
+                        <!-- ========================================
+                             DATOS DE CONTACTO Y ATENCIÓN
+                        ========================================= -->
+
+                        <div class="seccion-formulario">
+
+                            <h3>Contacto y atención médica</h3>
+
+                            <p>Teléfono del paciente y médico que lo atiende.</p>
+
+                        </div>
+
+
+                        <div class="formulario-grid">
+
+
+                            <!-- TELÉFONO -->
+
+                            <div class="campo-formulario">
+
+                                <label for="telefono">Teléfono</label>
+
+                                <input
+                                    type="tel"
+                                    id="telefono"
+                                    name="telefono"
+                                    placeholder="Ingrese el número telefónico"
+                                    maxlength="10"
+                                    pattern="[0-9]{10}"
+                                    title="Ingrese exactamente 10 dígitos"
+                                    value="<?php echo htmlspecialchars($valoresFormulario["telefono"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <!-- MÉDICO ASIGNADO -->
+
+                            <div class="campo-formulario">
+
+                                <label for="id_medico">Médico asignado</label>
+
+                                <select
+                                    id="id_medico"
+                                    name="id_medico"
+                                    required
+                                >
+
+                                    <option value="" disabled <?php echo ((string) ($valoresFormulario["id_medico"] ?? "") === "") ? "selected" : ""; ?>>Seleccione un médico</option>
+
+                                    <?php foreach ($medicos as $medico): ?>
+
+                                        <option value="<?php echo (int) $medico["idMedico"]; ?>" <?php echo ((string) ($valoresFormulario["id_medico"] ?? "") === (string) $medico["idMedico"]) ? "selected" : ""; ?>>
+                                            <?php echo htmlspecialchars($medico["idMedico"] . " - " . $medico["nombre"] . " " . $medico["primerApellido"] . " " . $medico["segundoApellido"] . " (Depto. " . $medico["numeroDepartamento"] . ")", ENT_QUOTES, "UTF-8"); ?>
+                                        </option>
+
+                                    <?php endforeach; ?>
+
+                                </select>
+
+                            </div>
+
+
+                        </div>
+
+
+
+                        <!-- ========================================
+                             BOTONES DEL FORMULARIO
+                        ========================================= -->
+
+                        <div class="acciones-formulario">
+
+
+                            <a href="vista_pacientes.php" class="boton-cancelar">
+
+                                Cancelar
+
+                            </a>
+
+
+                            <button type="reset" class="boton-limpiar">
+
+                                Limpiar campos
+
+                            </button>
+
+
+                            <button type="submit" class="boton-guardar">
+
+                                Registrar paciente
+
+                            </button>
+
+
+                        </div>
+
+
+                    </form>
+
+
+
+                </div>
+
+
+            </section>
+
+
+        </main>
+
+
+    </div>
+
+<script>
+
+/* ========================================
+   FUNCIONALIDAD DEL SIDEBAR
+======================================== */
+
+// Obtener elementos HTML
+
+const sidebar = document.querySelector(".sidebar");
+
+const botonMenu = document.getElementById("botonMenu");
+
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+
+const opcionesMenu = document.querySelectorAll(".menu-opcion");
+
+
+// ========================================
+// ABRIR Y CERRAR SIDEBAR
+// ========================================
+
+botonMenu.addEventListener("click", function() {
+
+    sidebar.classList.toggle("abierto");
+
+    sidebarOverlay.classList.toggle("activo");
+
+    const menuAbierto = sidebar.classList.contains("abierto");
+
+    botonMenu.setAttribute("aria-expanded", menuAbierto);
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR AL PRESIONAR EL OVERLAY
+// ========================================
+
+sidebarOverlay.addEventListener("click", function() {
+
+    sidebar.classList.remove("abierto");
+
+    sidebarOverlay.classList.remove("activo");
+
+    botonMenu.setAttribute("aria-expanded", "false");
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR AL SELECCIONAR UNA OPCIÓN
+// ========================================
+
+opcionesMenu.forEach(function(opcion) {
+
+    opcion.addEventListener("click", function() {
+
+        sidebar.classList.remove("abierto");
+
+        sidebarOverlay.classList.remove("activo");
+
+        botonMenu.setAttribute("aria-expanded", "false");
+
+    });
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR CON LA TECLA ESCAPE
+// ========================================
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "Escape") {
+
+        sidebar.classList.remove("abierto");
+
+        sidebarOverlay.classList.remove("activo");
+
+        botonMenu.setAttribute("aria-expanded", "false");
+
+    }
+
+});
+
+
+// ========================================
+// CERRAR SIDEBAR AL REGRESAR A ESCRITORIO
+// ========================================
+
+window.addEventListener("resize", function() {
+
+    if (window.innerWidth > 768) {
+
+        sidebar.classList.remove("abierto");
+
+        sidebarOverlay.classList.remove("activo");
+
+        botonMenu.setAttribute("aria-expanded", "false");
+
+    }
+
+});
+
+</script>
+
+
+</body>
+
+</html>
