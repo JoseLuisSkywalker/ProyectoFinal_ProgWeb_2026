@@ -1,8 +1,16 @@
 <?php
 
-ini_set("display_errors", 1);
+/*
+ * ==========================================================
+ * CONFIGURACION DE ERRORES
+ * ==========================================================
+ */
 
-ini_set("display_startup_errors", 1);
+ini_set("display_errors", 0);
+
+ini_set("display_startup_errors", 0);
+
+ini_set("log_errors", 1);
 
 error_reporting(E_ALL);
 
@@ -20,33 +28,15 @@ header("Content-Type: application/json; charset=UTF-8");
 
 /*
  * ==========================================================
- * CREAR CONTROLADOR
+ * FUNCION PARA RESPONDER Y TERMINAR
  * ==========================================================
  */
 
-$controlador = new PacienteController();
+function responderPaciente($datos, $codigoHttp = 200) {
 
+    http_response_code($codigoHttp);
 
-/*
- * ==========================================================
- * IDENTIFICAR ACCION SOLICITADA
- * ==========================================================
- */
-
-$accion = $_POST["accion"] ?? $_GET["accion"] ?? "";
-
-
-/*
- * ==========================================================
- * CONSULTAR TODOS LOS PACIENTES
- * ==========================================================
- */
-
-if ($accion === "listar") {
-
-    $pacientes = $controlador->obtenerPacientes();
-
-    echo json_encode($pacientes);
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
     exit;
 
@@ -55,73 +45,156 @@ if ($accion === "listar") {
 
 /*
  * ==========================================================
- * BUSCAR PACIENTES
+ * FUNCION PARA RESPONDER UN ERROR
  * ==========================================================
  */
 
-if ($accion === "buscar") {
+function responderErrorPaciente($mensaje, $codigoHttp) {
 
-    $termino = trim($_GET["termino"] ?? "");
-
-    $pacientes = $controlador->buscarPacientes($termino);
-
-    echo json_encode($pacientes);
-
-    exit;
+    responderPaciente([
+        "exito" => false,
+        "error" => true,
+        "mensaje" => $mensaje
+    ], $codigoHttp);
 
 }
 
 
-/*
- * ==========================================================
- * ELIMINAR PACIENTE
- * ==========================================================
- * Solo se acepta por POST porque modifica la base de datos.
- */
+try {
 
-if ($accion === "eliminar") {
+    /*
+     * ======================================================
+     * IDENTIFICAR METODO Y ACCION SOLICITADA
+     * ======================================================
+     */
 
-    if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    $metodo = $_SERVER["REQUEST_METHOD"] ?? "GET";
 
-        http_response_code(405);
+    $accion = $metodo === "POST"
+        ? ($_POST["accion"] ?? "")
+        : ($_GET["accion"] ?? "");
 
-        echo json_encode([
-            "exito" => false,
-            "mensaje" => "La eliminacion solo se permite por POST."
-        ]);
+    if (!is_string($accion) || $accion === "") {
 
-        exit;
+        responderErrorPaciente("No se indicó la acción solicitada.", 400);
 
     }
 
-    $idPaciente = $_POST["idPaciente"] ?? "";
+    $accionesPermitidas = [
 
-    $resultado = $controlador->eliminarPaciente($idPaciente);
+        "listar" => "GET",
 
-    if ($resultado["exito"] === false) {
+        "buscar" => "GET",
 
-        http_response_code(400);
+        "eliminar" => "POST"
+
+    ];
+
+    if (!array_key_exists($accion, $accionesPermitidas)) {
+
+        responderErrorPaciente("La acción solicitada no es válida.", 400);
 
     }
 
-    echo json_encode($resultado);
+    if ($metodo !== $accionesPermitidas[$accion]) {
 
-    exit;
+        header("Allow: " . $accionesPermitidas[$accion]);
+
+        responderErrorPaciente(
+            "La acción \"$accion\" solo se permite por " . $accionesPermitidas[$accion] . ".",
+            405
+        );
+
+    }
+
+
+    /*
+     * ======================================================
+     * CREAR CONTROLADOR
+     * ======================================================
+     */
+
+    $controlador = new PacienteController();
+
+
+    /*
+     * ======================================================
+     * CONSULTAR TODOS LOS PACIENTES
+     * ======================================================
+     */
+
+    if ($accion === "listar") {
+
+        responderPaciente($controlador->obtenerPacientes());
+
+    }
+
+
+    /*
+     * ======================================================
+     * BUSCAR PACIENTES
+     * ======================================================
+     */
+
+    if ($accion === "buscar") {
+
+        $termino = $_GET["termino"] ?? "";
+
+        if (!is_string($termino)) {
+
+            responderErrorPaciente("El término de búsqueda no es válido.", 400);
+
+        }
+
+        responderPaciente($controlador->buscarPacientes($termino));
+
+    }
+
+
+    /*
+     * ======================================================
+     * ELIMINAR PACIENTE
+     * ======================================================
+     */
+
+    if ($accion === "eliminar") {
+
+        $id = $_POST["idPaciente"] ?? "";
+
+        if ($id === "" || $id === null) {
+
+            responderErrorPaciente("No se indicó el paciente a eliminar.", 400);
+
+        }
+
+        $resultado = $controlador->eliminarPaciente($id);
+
+        if ($resultado["exito"] === false) {
+
+
+
+            $codigo = strpos($resultado["mensaje"], "no existe") !== false ? 404 : 400;
+
+            responderPaciente($resultado, $codigo);
+
+        }
+
+        responderPaciente($resultado);
+
+    }
+
+} catch (RuntimeException $error) {
+
+    responderErrorPaciente($error->getMessage(), 500);
+
+} catch (Throwable $error) {
+
+
+
+    error_log("[WellmeadowsHospital] " . $error->getMessage());
+
+    responderErrorPaciente("Ocurrió un error inesperado en el servidor. Intente de nuevo.", 500);
 
 }
-
-
-/*
- * ==========================================================
- * ACCION NO VALIDA
- * ==========================================================
- */
-
-http_response_code(400);
-
-echo json_encode([
-    "error" => true,
-    "mensaje" => "La acción solicitada no es válida."
-]);
 
 ?>

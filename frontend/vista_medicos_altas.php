@@ -12,7 +12,7 @@ require_once __DIR__ . "/../backend/controllers/MedicoController.php";
 
 $resultadoRegistro = null;
 
-$valoresFormulario = $_POST;
+$valoresFormulario = array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -247,7 +247,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <?php endif; ?>
 
 
-                    <form action="#" method="POST">
+                    <form action="#" method="POST" data-validar novalidate>
 
 
                         <!-- DATOS PERSONALES -->
@@ -274,6 +274,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     type="text"
                                     id="nombre"
                                     name="nombre"
+                                    data-regla="nombre"
+                                    maxlength="45"
+                                    autocomplete="off"
                                     placeholder="Ingrese el nombre"
                                     value="<?php echo htmlspecialchars($valoresFormulario["nombre"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -292,6 +295,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     type="text"
                                     id="primer_apellido"
                                     name="primer_apellido"
+                                    data-regla="nombre"
+                                    maxlength="45"
+                                    autocomplete="off"
                                     placeholder="Ingrese el primer apellido"
                                     value="<?php echo htmlspecialchars($valoresFormulario["primer_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -310,6 +316,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     type="text"
                                     id="segundo_apellido"
                                     name="segundo_apellido"
+                                    data-regla="nombre"
+                                    maxlength="45"
+                                    autocomplete="off"
                                     placeholder="Ingrese el segundo apellido"
                                     value="<?php echo htmlspecialchars($valoresFormulario["segundo_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -330,79 +339,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         required
     >
 
-        <option value="" disabled selected>Seleccione un departamento</option>
+        <option value="" disabled <?php echo ((string) ($valoresFormulario["numero_departamento"] ?? "") === "") ? "selected" : ""; ?>>Seleccione un departamento</option>
 
-        <option value="1" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "1") ? "selected" : ""; ?>>
-            Departamento 1
-        </option>
+        <?php for ($numero = MedicoController::NUMERO_DEPARTAMENTO_MIN; $numero <= MedicoController::NUMERO_DEPARTAMENTO_MAX; $numero++): ?>
 
-        <option value="2" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "2") ? "selected" : ""; ?>>
-            Departamento 2
-        </option>
+            <option value="<?php echo $numero; ?>" <?php echo ((string) ($valoresFormulario["numero_departamento"] ?? "") === (string) $numero) ? "selected" : ""; ?>>
+                Departamento <?php echo $numero; ?>
+            </option>
 
-        <option value="3" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "3") ? "selected" : ""; ?>>
-            Departamento 3
-        </option>
-
-        <option value="4" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "4") ? "selected" : ""; ?>>
-            Departamento 4
-        </option>
-
-        <option value="5" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "5") ? "selected" : ""; ?>>
-            Departamento 5
-        </option>
-
-        <option value="6" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "6") ? "selected" : ""; ?>>
-            Departamento 6
-        </option>
-        
-                <option value="7" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "7") ? "selected" : ""; ?>>
-            Departamento 7
-        </option>
-
-        <option value="8" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "8") ? "selected" : ""; ?>>
-            Departamento 8
-        </option>
-
-        <option value="9" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "9") ? "selected" : ""; ?>>
-            Departamento 9
-        </option>
-
-        <option value="10" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "10") ? "selected" : ""; ?>>
-            Departamento 10
-        </option>
-
-        <option value="11" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "11") ? "selected" : ""; ?>>
-            Departamento 11
-        </option>
-
-        <option value="12" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "12") ? "selected" : ""; ?>>
-            Departamento 12
-        </option>
-
-        <option value="13" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "13") ? "selected" : ""; ?>>
-            Departamento 13
-        </option>
-
-        <option value="14" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "14") ? "selected" : ""; ?>>
-            Departamento 14
-        </option>
-
-        <option value="15" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "15") ? "selected" : ""; ?>>
-            Departamento 15
-        </option>
-        
-        <option value="16" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "16") ? "selected" : ""; ?>>
-            Departamento 16
-        </option>
-
-        <option value="17" <?php echo (($valoresFormulario["numero_departamento"] ?? "") == "17") ? "selected" : ""; ?>>
-            Departamento 17
-        </option>
-
-        
-
-        
+        <?php endfor; ?>
 
     </select>
 
@@ -439,6 +384,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     type="text"
                                     id="ciudad"
                                     name="ciudad"
+                                    data-regla="ciudad"
+                                    maxlength="45"
                                     placeholder="Ingrese la ciudad"
                                     value="<?php echo htmlspecialchars($valoresFormulario["ciudad"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -457,6 +404,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     type="text"
                                     id="calle"
                                     name="calle"
+                                    data-regla="calle"
+                                    maxlength="45"
                                     placeholder="Ingrese la calle"
                                     value="<?php echo htmlspecialchars($valoresFormulario["calle"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -475,6 +424,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     type="text"
                                     id="numero_domicilio"
                                     name="numero_domicilio"
+                                    data-regla="entero"
+                                    data-min="1"
+                                    data-max="<?php echo MedicoController::NUMERO_DOMICILIO_MAX; ?>"
+                                    inputmode="numeric"
+                                    maxlength="<?php echo strlen((string) MedicoController::NUMERO_DOMICILIO_MAX); ?>"
                                     placeholder="Ingrese el número de domicilio"
                                     value="<?php echo htmlspecialchars($valoresFormulario["numero_domicilio"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -493,6 +447,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                     type="tel"
                                     id="telefono"
                                     name="telefono"
+                                    data-regla="telefono"
+                                    inputmode="numeric"
                                     placeholder="Ingrese el número telefónico"
                                     maxlength="10"
                                     pattern="[0-9]{10}"
@@ -660,6 +616,8 @@ window.addEventListener("resize", function() {
 
 </script>
 
+
+<script src="assets/validaciones.js"></script>
 
 </body>
 

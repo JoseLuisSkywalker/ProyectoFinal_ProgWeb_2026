@@ -24,8 +24,6 @@ if (isset($_SESSION["toast"])) {
  * ==========================================================
  * ESTILO Y ETIQUETA DEL TOAST SEGUN SU TIPO
  * ==========================================================
- * success    -> verde  (alta de cita)
- * modificado -> naranja (cambio de cita)
  */
 
 $clasesToast = [
@@ -233,6 +231,8 @@ if ($toast !== null) {
                             type="search"
                             id="buscarCita"
                             class="campo-busqueda"
+                            maxlength="100"
+                            autocomplete="off"
                             placeholder="Buscar cita por número, fecha, paciente o médico..."
                         >
 
@@ -636,9 +636,75 @@ document.addEventListener("DOMContentLoaded", function() {
  * ==========================================================
  */
 
+/*
+ * ==========================================================
+ * TRADUCIR UN ERROR AJAX A UN MENSAJE CLARO
+ * ==========================================================
+ */
+
+function mensajeErrorAjax(xhr, estado, porDefecto) {
+
+    if (xhr.responseJSON && xhr.responseJSON.mensaje) {
+
+        return xhr.responseJSON.mensaje;
+
+    }
+
+    if (estado === "timeout") {
+
+        return "El servidor tardó demasiado en responder. Intente de nuevo.";
+
+    }
+
+    if (xhr.status === 0) {
+
+        return "No hay comunicación con el servidor. Verifique que Apache esté activo en XAMPP.";
+
+    }
+
+    if (xhr.status === 404) {
+
+        return "No se encontró el archivo del servidor. Verifique que todos los archivos del proyecto estén copiados.";
+
+    }
+
+    if (estado === "parsererror") {
+
+        return "La respuesta del servidor no es válida. Revise el log de errores de PHP.";
+
+    }
+
+    if (xhr.status >= 500) {
+
+        return "Ocurrió un error interno en el servidor. Intente de nuevo.";
+
+    }
+
+    return porDefecto;
+
+}
+
+
+/*
+ * ----------------------------------------------------------
+ * PETICION EN CURSO (SE CANCELA SI EL USUARIO SIGUE
+ * ESCRIBIENDO, PARA QUE UNA RESPUESTA VIEJA NO SOBRESCRIBA
+ * LA TABLA CON RESULTADOS DE UNA BUSQUEDA ANTERIOR)
+ * ----------------------------------------------------------
+ */
+
+let peticionCarga = null;
+
+
 function cargarCitas(accion, termino = "") {
 
-    $.ajax({
+    if (peticionCarga !== null) {
+
+        peticionCarga.abort();
+
+    }
+
+    peticionCarga = $.ajax({
 
         url: "../backend/scripts/CitaAjax.php",
 
@@ -654,6 +720,8 @@ function cargarCitas(accion, termino = "") {
 
         dataType: "json",
 
+        timeout: 15000,
+
         success: function(citas) {
 
             mostrarCitas(citas);
@@ -662,17 +730,26 @@ function cargarCitas(accion, termino = "") {
 
         error: function(xhr, estado, error) {
 
+            if (estado === "abort") {
+
+                return;
+
+            }
+
+
             console.error("Error al consultar las citas:");
 
             console.error(error);
 
             console.error(xhr.responseText);
 
-            $("#tablaCitas").html(
-                '<tr><td colspan="6" class="text-center text-danger">' +
-                'Ocurrió un error al cargar las citas.' +
-                '</td></tr>'
-            );
+
+            const celda = $("<td>")
+                .attr("colspan", "6")
+                .addClass("text-center text-danger")
+                .text(mensajeErrorAjax(xhr, estado, "Ocurrió un error al cargar las citas."));
+
+            $("#tablaCitas").empty().append($("<tr>").append(celda));
 
         }
 
@@ -950,8 +1027,6 @@ $(document).ready(function() {
      * ------------------------------------------------------
      * BOTON MODIFICAR: ABRIR FORMULARIO DE CAMBIOS
      * ------------------------------------------------------
-     * Se usa delegacion de eventos porque las filas se
-     * crean dinamicamente con AJAX.
      */
 
     $("#tablaCitas").on("click", ".boton-modificar", function() {
@@ -980,7 +1055,6 @@ $(document).ready(function() {
 
         numCitaPorEliminar = $(this).data("id");
 
-        // .text() evita insertar HTML de la base de datos
         $("#idCitaEliminar").text(numCitaPorEliminar);
 
         $("#descripcionCitaEliminar").text($(this).data("descripcion") || "");
@@ -1028,21 +1102,37 @@ $(document).ready(function() {
 
                 modalEliminar.hide();
 
+                if (!respuesta || respuesta.exito !== true) {
+
+                    alertarErrorEliminar(
+                        (respuesta && respuesta.mensaje) || "Ocurrió un error al eliminar la cita."
+                    );
+
+                    recargarTabla();
+
+                    return;
+
+                }
+
                 mostrarToastEliminado(respuesta);
 
                 recargarTabla();
 
             },
 
-            error: function(xhr) {
+            error: function(xhr, estado) {
 
                 modalEliminar.hide();
 
-                const respuesta = xhr.responseJSON || {
-                    mensaje: "Ocurrió un error al eliminar la cita."
-                };
+                alertarErrorEliminar(
+                    mensajeErrorAjax(xhr, estado, "Ocurrió un error al eliminar la cita.")
+                );
 
-                alertarErrorEliminar(respuesta.mensaje);
+                if (xhr.status === 404) {
+
+                    recargarTabla();
+
+                }
 
             },
 

@@ -14,20 +14,30 @@ $controlador = new MedicoController();
 
 $resultadoCambio = null;
 
+$errorSistema = null;
+
 
 /*
  * ==========================================================
  * IDENTIFICAR EL MEDICO A MODIFICAR
  * ==========================================================
- * En GET llega por la URL (?id=) y en POST por el campo
- * oculto del formulario.
  */
 
 $idMedico = $_SERVER["REQUEST_METHOD"] === "POST"
     ? ($_POST["id_medico"] ?? "")
     : ($_GET["id"] ?? "");
 
-$medico = $controlador->obtenerMedicoPorId($idMedico);
+try {
+
+    $medico = $controlador->obtenerMedicoPorId($idMedico);
+
+} catch (RuntimeException $error) {
+
+    $medico = null;
+
+    $errorSistema = $error->getMessage();
+
+}
 
 
 /*
@@ -96,15 +106,13 @@ if ($medico !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
  * ==========================================================
  * VALORES DEL FORMULARIO
  * ==========================================================
- * Si hubo un error se conservan los datos capturados;
- * si no, se precargan los datos actuales del medico.
  */
 
 $valoresFormulario = [];
 
 if ($medico !== null) {
 
-    $valoresFormulario = $resultadoCambio !== null ? $_POST : [
+    $valoresFormulario = $resultadoCambio !== null ? array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST) : [
 
         "nombre" => $medico["nombre"],
 
@@ -261,7 +269,29 @@ if ($medico !== null) {
                 <div class="panel-formulario">
 
 
-                    <?php if ($medico === null): ?>
+                    <?php if ($errorSistema !== null): ?>
+
+                        <!-- ERROR DEL SISTEMA (POR EJEMPLO SIN CONEXION) -->
+
+                        <div class="alert alert-danger" role="alert">
+
+                            <strong>No se pudo cargar la información.</strong>
+
+                            <?php echo htmlspecialchars($errorSistema, ENT_QUOTES, "UTF-8"); ?>
+
+                        </div>
+
+                        <div class="acciones-formulario">
+
+                            <a href="vista_medicos.php" class="boton-cancelar">
+
+                                Regresar a médicos
+
+                            </a>
+
+                        </div>
+
+                    <?php elseif ($medico === null): ?>
 
                         <!-- MEDICO NO ENCONTRADO -->
 
@@ -301,7 +331,7 @@ if ($medico !== null) {
                     <?php endif; ?>
 
 
-                    <form action="vista_medicos_cambios.php" method="POST">
+                    <form action="vista_medicos_cambios.php" method="POST" data-validar novalidate>
 
 
                         <!-- ID DEL MEDICO (NO SE PUEDE MODIFICAR) -->
@@ -354,6 +384,9 @@ if ($medico !== null) {
                                     type="text"
                                     id="nombre"
                                     name="nombre"
+                                    data-regla="nombre"
+                                    maxlength="45"
+                                    autocomplete="off"
                                     placeholder="Ingrese el nombre"
                                     value="<?php echo htmlspecialchars($valoresFormulario["nombre"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -372,6 +405,9 @@ if ($medico !== null) {
                                     type="text"
                                     id="primer_apellido"
                                     name="primer_apellido"
+                                    data-regla="nombre"
+                                    maxlength="45"
+                                    autocomplete="off"
                                     placeholder="Ingrese el primer apellido"
                                     value="<?php echo htmlspecialchars($valoresFormulario["primer_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -390,6 +426,9 @@ if ($medico !== null) {
                                     type="text"
                                     id="segundo_apellido"
                                     name="segundo_apellido"
+                                    data-regla="nombre"
+                                    maxlength="45"
+                                    autocomplete="off"
                                     placeholder="Ingrese el segundo apellido"
                                     value="<?php echo htmlspecialchars($valoresFormulario["segundo_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -410,9 +449,9 @@ if ($medico !== null) {
         required
     >
 
-        <option value="" disabled>Seleccione un departamento</option>
+        <option value="" disabled <?php echo ((string) ($valoresFormulario["numero_departamento"] ?? "") === "") ? "selected" : ""; ?>>Seleccione un departamento</option>
 
-        <?php for ($numero = 1; $numero <= 17; $numero++): ?>
+        <?php for ($numero = MedicoController::NUMERO_DEPARTAMENTO_MIN; $numero <= MedicoController::NUMERO_DEPARTAMENTO_MAX; $numero++): ?>
 
             <option value="<?php echo $numero; ?>" <?php echo ((string) ($valoresFormulario["numero_departamento"] ?? "") === (string) $numero) ? "selected" : ""; ?>>
                 Departamento <?php echo $numero; ?>
@@ -455,6 +494,8 @@ if ($medico !== null) {
                                     type="text"
                                     id="ciudad"
                                     name="ciudad"
+                                    data-regla="ciudad"
+                                    maxlength="45"
                                     placeholder="Ingrese la ciudad"
                                     value="<?php echo htmlspecialchars($valoresFormulario["ciudad"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -473,6 +514,8 @@ if ($medico !== null) {
                                     type="text"
                                     id="calle"
                                     name="calle"
+                                    data-regla="calle"
+                                    maxlength="45"
                                     placeholder="Ingrese la calle"
                                     value="<?php echo htmlspecialchars($valoresFormulario["calle"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -491,6 +534,11 @@ if ($medico !== null) {
                                     type="text"
                                     id="numero_domicilio"
                                     name="numero_domicilio"
+                                    data-regla="entero"
+                                    data-min="1"
+                                    data-max="<?php echo MedicoController::NUMERO_DOMICILIO_MAX; ?>"
+                                    inputmode="numeric"
+                                    maxlength="<?php echo strlen((string) MedicoController::NUMERO_DOMICILIO_MAX); ?>"
                                     placeholder="Ingrese el número de domicilio"
                                     value="<?php echo htmlspecialchars($valoresFormulario["numero_domicilio"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -509,6 +557,8 @@ if ($medico !== null) {
                                     type="tel"
                                     id="telefono"
                                     name="telefono"
+                                    data-regla="telefono"
+                                    inputmode="numeric"
                                     placeholder="Ingrese el número telefónico"
                                     maxlength="10"
                                     pattern="[0-9]{10}"
@@ -678,6 +728,8 @@ window.addEventListener("resize", function() {
 
 </script>
 
+
+<script src="assets/validaciones.js"></script>
 
 </body>
 

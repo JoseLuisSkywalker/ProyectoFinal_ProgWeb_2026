@@ -13,26 +13,18 @@ interface MedicoRepositoryInterface {
 
     /*
      * ==========================================================
-     * CONSULTAR UN MEDICO POR SU ID
-     * ==========================================================
-     */
-
-
-
-
-    /*
-
-     * ==========================================================
-
      * BUSCAR MEDICOS
-
      * ==========================================================
-
      */
 
     public function buscar($termino);
 
-   
+
+    /*
+     * ==========================================================
+     * CONSULTAR UN MEDICO POR SU ID
+     * ==========================================================
+     */
 
     public function obtenerPorId($id);
 
@@ -62,6 +54,17 @@ interface MedicoRepositoryInterface {
      */
 
     public function eliminar($id);
+
+
+    /*
+     * ==========================================================
+     * VERIFICAR SI YA EXISTE UN REGISTRO DUPLICADO
+     * ==========================================================
+     * $excluirId permite ignorar el propio registro cuando
+     * se esta modificando.
+     */
+
+    public function existeDuplicado($datos, $excluirId = null);
 
 }
 

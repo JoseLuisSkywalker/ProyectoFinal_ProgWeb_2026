@@ -3,6 +3,8 @@
 require_once __DIR__ . "/../factories/RepositoryFactory.php";
 require_once __DIR__ . "/../interfaces/PacienteRepositoryInterface.php";
 require_once __DIR__ . "/../interfaces/MedicoRepositoryInterface.php";
+require_once __DIR__ . "/../validadores/ValidadorCampos.php";
+require_once __DIR__ . "/../validadores/ManejadorErroresBD.php";
 
 class PacienteController {
 
@@ -46,11 +48,27 @@ class PacienteController {
 
     ];
 
+    public const ANIO_NACIMIENTO_MIN = 1900;
+
+    public const LONGITUD_BUSQUEDA = 100;
+
+
+    /*
+     * ----------------------------------------------------------
+     * CODIGOS DE MYSQL CUANDO EL CAMBIO DE MEDICO CHOCA CON
+     * LAS CITAS (ON UPDATE CASCADE + UNIQUE fecha/hora/medico)
+     * ----------------------------------------------------------
+     */
+
+    private const CODIGOS_CHOQUE_CITAS = [1062, 1557, 1761, 1762];
+
 
     /*
      * ==========================================================
      * CONSTRUCTOR
      * ==========================================================
+     * Si no se reciben los repositorios, se solicitan a la
+     * fabrica.
      */
 
     public function __construct(
@@ -100,13 +118,19 @@ class PacienteController {
 
         try {
 
+            if ($this->pacienteRepository->existeDuplicado($datosPaciente)) {
+
+                return $this->respuestaDuplicado();
+
+            }
+
             $idPaciente = $this->pacienteRepository->registrar($datosPaciente);
 
             return [
 
                 "exito" => true,
 
-                "mensaje" => "El paciente se registro correctamente.",
+                "mensaje" => "El paciente se registró correctamente.",
 
                 "idPaciente" => $idPaciente
 
@@ -114,13 +138,13 @@ class PacienteController {
 
         } catch (PDOException $error) {
 
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al registrar el paciente."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje(
+                    $error,
+                    "Ocurrió un error al registrar el paciente.",
+                    [1452 => "El médico seleccionado ya no existe. Actualice la página y seleccione otro."]
+                )
+            );
 
         }
 
@@ -141,7 +165,10 @@ class PacienteController {
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar los pacientes."
+            );
 
         }
 
@@ -156,13 +183,26 @@ class PacienteController {
 
     public function buscarPacientes($termino) {
 
+        $termino = is_scalar($termino) ? trim((string) $termino) : "";
+
+        $termino = mb_substr($termino, 0, self::LONGITUD_BUSQUEDA, "UTF-8");
+
+        if ($termino === "") {
+
+            return $this->obtenerPacientes();
+
+        }
+
         try {
 
             return $this->pacienteRepository->buscar($termino);
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al buscar pacientes."
+            );
 
         }
 
@@ -173,11 +213,13 @@ class PacienteController {
      * ==========================================================
      * CONSULTAR UN PACIENTE POR SU ID
      * ==========================================================
+     * Devuelve el arreglo del paciente o null si no existe.
+     * Si la base de datos falla lanza RuntimeException.
      */
 
     public function obtenerPacientePorId($id) {
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
             return null;
 
@@ -191,7 +233,10 @@ class PacienteController {
 
         } catch (PDOException $error) {
 
-            return null;
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar el paciente."
+            );
 
         }
 
@@ -212,7 +257,10 @@ class PacienteController {
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar los médicos disponibles."
+            );
 
         }
 
@@ -233,52 +281,56 @@ class PacienteController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El identificador del paciente no es valido."
-            ];
+            return ValidadorCampos::error("El identificador del paciente no es válido.");
 
         }
 
         $id = (int) $id;
 
 
-        /*
-         * ------------------------------------------------------
-         * VALIDAR Y LIMPIAR LOS DATOS DEL PACIENTE
-         * (MISMAS REGLAS QUE EN EL REGISTRO)
-         * ------------------------------------------------------
-         */
-
-        $validacion = $this->validarDatosPaciente($datos);
-
-        if ($validacion["exito"] === false) {
-
-            return $validacion;
-
-        }
-
-        $datosPaciente = $validacion["datos"];
-
-
-        /*
-         * ------------------------------------------------------
-         * EJECUTAR ACTUALIZACION MEDIANTE EL REPOSITORIO
-         * ------------------------------------------------------
-         */
-
         try {
 
-     
+            /*
+             * --------------------------------------------------
+             * VERIFICAR QUE EL PACIENTE EXISTA
+             * --------------------------------------------------
+             * Se revisa antes porque UPDATE devuelve 0 filas
+             * tambien cuando no hubo cambios.
+             */
 
-            if ($this->pacienteRepository->obtenerPorId($id) === false) {
+            $pacienteActual = $this->pacienteRepository->obtenerPorId($id);
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "El paciente que intenta modificar no existe."
-                ];
+            if ($pacienteActual === false) {
+
+                return ValidadorCampos::error(
+                    "El paciente que intenta modificar ya no existe. Es posible que haya sido eliminado."
+                );
+
+            }
+
+
+            /*
+             * --------------------------------------------------
+             * VALIDAR Y LIMPIAR LOS DATOS DEL PACIENTE
+             * (MISMAS REGLAS QUE EN EL REGISTRO)
+             * --------------------------------------------------
+             */
+
+            $validacion = $this->validarDatosPaciente($datos, $pacienteActual);
+
+            if ($validacion["exito"] === false) {
+
+                return $validacion;
+
+            }
+
+            $datosPaciente = $validacion["datos"];
+
+            if ($this->pacienteRepository->existeDuplicado($datosPaciente, $id)) {
+
+                return $this->respuestaDuplicado();
 
             }
 
@@ -288,7 +340,7 @@ class PacienteController {
 
                 "exito" => true,
 
-                "mensaje" => "El paciente se modifico correctamente.",
+                "mensaje" => "El paciente se modificó correctamente.",
 
                 "idPaciente" => $id
 
@@ -296,24 +348,25 @@ class PacienteController {
 
         } catch (PDOException $error) {
 
-        
+            /*
+             * Al cambiar de medico, sus citas se actualizan en
+             * cascada. Si el nuevo medico ya tiene una cita en
+             * la misma fecha y hora, MySQL rechaza el cambio.
+             */
 
-            if ($error->getCode() === "23000") {
+            $mensajes = [
+                1452 => "El médico seleccionado ya no existe. Actualice la página y seleccione otro."
+            ];
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "No se pudo cambiar el medico: alguna cita del paciente choca con otra cita del nuevo medico."
-                ];
+            foreach (self::CODIGOS_CHOQUE_CITAS as $codigo) {
+
+                $mensajes[$codigo] = "No se pudo cambiar el médico: alguna cita del paciente coincide en fecha y hora con otra cita del nuevo médico. Reprograme o elimine esa cita primero.";
 
             }
 
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al modificar el paciente."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "Ocurrió un error al modificar el paciente.", $mensajes)
+            );
 
         }
 
@@ -324,6 +377,8 @@ class PacienteController {
      * ==========================================================
      * ELIMINAR PACIENTE
      * ==========================================================
+     * Nota: por la llave foranea con ON DELETE CASCADE, al
+     * eliminar un paciente tambien se eliminan sus citas.
      */
 
     public function eliminarPaciente($id) {
@@ -334,12 +389,9 @@ class PacienteController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El identificador del paciente no es valido."
-            ];
+            return ValidadorCampos::error("El identificador del paciente no es válido.");
 
         }
 
@@ -358,10 +410,9 @@ class PacienteController {
 
             if ($filasEliminadas === 0) {
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "El paciente que intenta eliminar no existe."
-                ];
+                return ValidadorCampos::error(
+                    "El paciente que intenta eliminar no existe o ya fue eliminado."
+                );
 
             }
 
@@ -369,7 +420,7 @@ class PacienteController {
 
                 "exito" => true,
 
-                "mensaje" => "El paciente se elimino correctamente.",
+                "mensaje" => "El paciente se eliminó correctamente, junto con sus citas.",
 
                 "idPaciente" => $id
 
@@ -377,13 +428,9 @@ class PacienteController {
 
         } catch (PDOException $error) {
 
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al eliminar el paciente."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "Ocurrió un error al eliminar el paciente.")
+            );
 
         }
 
@@ -392,11 +439,33 @@ class PacienteController {
 
     /*
      * ==========================================================
-     * VALIDAR DATOS DEL PACIENTE
+     * RESPUESTA CUANDO EL PACIENTE YA ESTA REGISTRADO
      * ==========================================================
      */
 
-    private function validarDatosPaciente($datos) {
+    private function respuestaDuplicado() {
+
+        return ValidadorCampos::error(
+            "Ya existe un paciente registrado con el mismo nombre completo y fecha de nacimiento."
+        );
+
+    }
+
+
+    /*
+     * ==========================================================
+     * VALIDAR DATOS DEL PACIENTE
+     * ==========================================================
+     * Reglas compartidas por el registro y la modificacion.
+     * $pacienteActual solo se recibe al modificar: permite
+     * conservar un estado civil antiguo que ya no este en la
+     * lista.
+     * Devuelve ["exito" => false, "mensaje" => ...] si hay un
+     * error, o ["exito" => true, "datos" => [...]] si todo es
+     * correcto.
+     */
+
+    private function validarDatosPaciente($datos, $pacienteActual = null) {
 
         /*
          * ------------------------------------------------------
@@ -406,10 +475,7 @@ class PacienteController {
 
         if (!is_array($datos)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "Los datos recibidos no son validos."
-            ];
+            return ValidadorCampos::error("Los datos recibidos no son válidos.");
 
         }
 
@@ -420,21 +486,41 @@ class PacienteController {
          * ------------------------------------------------------
          */
 
-        $nombre = trim($datos["nombre"] ?? "");
+        $campos = [
 
-        $primerApellido = trim($datos["primerApellido"] ?? "");
+            "nombre" => "nombre",
 
-        $segundoApellido = trim($datos["segundoApellido"] ?? "");
+            "primerApellido" => "primer apellido",
 
-        $telefono = trim($datos["telefono"] ?? "");
+            "segundoApellido" => "segundo apellido",
 
-        $fechaNacimiento = trim($datos["fechaNacimiento"] ?? "");
+            "telefono" => "teléfono",
 
-        $sexo = trim($datos["sexo"] ?? "");
+            "fechaNacimiento" => "fecha de nacimiento",
 
-        $estadoCivil = trim($datos["estadoCivil"] ?? "");
+            "sexo" => "sexo",
 
-        $idMedico = $datos["idMedico"] ?? "";
+            "estadoCivil" => "estado civil",
+
+            "idMedico" => "médico asignado"
+
+        ];
+
+        $valores = [];
+
+        foreach ($campos as $clave => $etiqueta) {
+
+            $valor = ValidadorCampos::texto($datos, $clave);
+
+            if ($valor === null) {
+
+                return ValidadorCampos::error("El campo $etiqueta no es válido.");
+
+            }
+
+            $valores[$clave] = $valor;
+
+        }
 
 
         /*
@@ -444,41 +530,52 @@ class PacienteController {
          * ------------------------------------------------------
          */
 
-        if (
-            $nombre === "" ||
-            $primerApellido === "" ||
-            $segundoApellido === "" ||
-            $telefono === "" ||
-            $fechaNacimiento === "" ||
-            $sexo === "" ||
-            $idMedico === ""
-        ) {
+        $faltantes = [];
 
-            return [
-                "exito" => false,
-                "mensaje" => "Todos los campos son obligatorios, excepto el estado civil."
-            ];
+        foreach ($campos as $clave => $etiqueta) {
+
+            if ($clave !== "estadoCivil" && $valores[$clave] === "") {
+
+                $faltantes[] = $etiqueta;
+
+            }
+
+        }
+
+        if (count($faltantes) > 0) {
+
+            return ValidadorCampos::error(
+                count($faltantes) === count($campos) - 1
+                    ? "Todos los campos son obligatorios, excepto el estado civil."
+                    : "Faltan campos obligatorios: " . implode(", ", $faltantes) . "."
+            );
 
         }
 
 
         /*
          * ------------------------------------------------------
-         * VALIDAR LONGITUD DE CAMPOS DE TEXTO
+         * VALIDAR NOMBRE Y APELLIDOS
          * ------------------------------------------------------
          */
 
-        if (
-            mb_strlen($nombre) > 45 ||
-            mb_strlen($primerApellido) > 45 ||
-            mb_strlen($segundoApellido) > 45 ||
-            mb_strlen($estadoCivil) > 45
-        ) {
+        foreach (["nombre", "primerApellido", "segundoApellido"] as $clave) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "Los campos de texto no deben superar los 45 caracteres."
-            ];
+            if (!ValidadorCampos::longitudValida($valores[$clave])) {
+
+                return ValidadorCampos::error(
+                    "El " . $campos[$clave] . " no debe superar los " . ValidadorCampos::LONGITUD_TEXTO . " caracteres."
+                );
+
+            }
+
+            if (!ValidadorCampos::esNombre($valores[$clave])) {
+
+                return ValidadorCampos::error(
+                    "El " . $campos[$clave] . " solo puede contener letras (con o sin acentos) y espacios."
+                );
+
+            }
 
         }
 
@@ -489,12 +586,11 @@ class PacienteController {
          * ------------------------------------------------------
          */
 
-        if (!preg_match("/^[0-9]{10}$/", $telefono)) {
+        if (!ValidadorCampos::esTelefono($valores["telefono"])) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El telefono debe contener exactamente 10 digitos."
-            ];
+            return ValidadorCampos::error(
+                "El teléfono debe contener exactamente 10 dígitos, sin espacios ni guiones."
+            );
 
         }
 
@@ -505,39 +601,73 @@ class PacienteController {
          * ------------------------------------------------------
          */
 
-        $fecha = DateTime::createFromFormat("!Y-m-d", $fechaNacimiento);
+        $fecha = ValidadorCampos::fecha($valores["fechaNacimiento"]);
 
-        if ($fecha === false || $fecha->format("Y-m-d") !== $fechaNacimiento) {
+        if ($fecha === null) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "La fecha de nacimiento no es valida."
-            ];
+            return ValidadorCampos::error(
+                "La fecha de nacimiento no es válida. Use una fecha existente con formato AAAA-MM-DD."
+            );
 
         }
 
-        if ($fecha > new DateTime("today") || (int) $fecha->format("Y") < 1900) {
+        if ($fecha > new DateTime("today")) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "La fecha de nacimiento no puede ser futura ni anterior a 1900."
-            ];
+            return ValidadorCampos::error("La fecha de nacimiento no puede ser futura.");
+
+        }
+
+        if ((int) $fecha->format("Y") < self::ANIO_NACIMIENTO_MIN) {
+
+            return ValidadorCampos::error(
+                "La fecha de nacimiento no puede ser anterior a " . self::ANIO_NACIMIENTO_MIN . "."
+            );
 
         }
 
 
         /*
          * ------------------------------------------------------
-         * VALIDAR SEXO
+         * VALIDAR SEXO (ENUM 'm', 'f')
          * ------------------------------------------------------
          */
 
+        $sexo = mb_strtolower($valores["sexo"], "UTF-8");
+
         if (!array_key_exists($sexo, self::SEXOS)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El sexo debe ser masculino o femenino."
-            ];
+            return ValidadorCampos::error("El sexo debe ser masculino o femenino.");
+
+        }
+
+
+        /*
+         * ------------------------------------------------------
+         * VALIDAR ESTADO CIVIL (OPCIONAL)
+         * ------------------------------------------------------
+         * Debe ser uno de la lista. Al modificar, tambien se
+         * acepta el valor que el paciente ya tenia guardado.
+         */
+
+        $estadoCivil = $valores["estadoCivil"];
+
+        $estadoCivilGuardado = $pacienteActual["estadoCivil"] ?? null;
+
+        if (
+            $estadoCivil !== "" &&
+            !in_array($estadoCivil, self::ESTADOS_CIVILES, true) &&
+            $estadoCivil !== $estadoCivilGuardado
+        ) {
+
+            return ValidadorCampos::error("El estado civil seleccionado no es válido.");
+
+        }
+
+        if (!ValidadorCampos::longitudValida($estadoCivil)) {
+
+            return ValidadorCampos::error(
+                "El estado civil no debe superar los " . ValidadorCampos::LONGITUD_TEXTO . " caracteres."
+            );
 
         }
 
@@ -548,32 +678,27 @@ class PacienteController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($idMedico, FILTER_VALIDATE_INT) === false || (int) $idMedico <= 0) {
+        if (!ValidadorCampos::esId($valores["idMedico"])) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "Debe seleccionar un medico valido."
-            ];
+            return ValidadorCampos::error("Debe seleccionar un médico válido.");
 
         }
 
         try {
 
-            if ($this->medicoRepository->obtenerPorId((int) $idMedico) === false) {
+            if ($this->medicoRepository->obtenerPorId((int) $valores["idMedico"]) === false) {
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "El medico seleccionado no existe."
-                ];
+                return ValidadorCampos::error(
+                    "El médico seleccionado ya no existe. Actualice la página y seleccione otro."
+                );
 
             }
 
         } catch (PDOException $error) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "No fue posible verificar el medico seleccionado."
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "No fue posible verificar el médico seleccionado.")
+            );
 
         }
 
@@ -590,21 +715,21 @@ class PacienteController {
 
             "datos" => [
 
-                "nombre" => $nombre,
+                "nombre" => $valores["nombre"],
 
-                "primerApellido" => $primerApellido,
+                "primerApellido" => $valores["primerApellido"],
 
-                "segundoApellido" => $segundoApellido,
+                "segundoApellido" => $valores["segundoApellido"],
 
-                "telefono" => $telefono,
+                "telefono" => $valores["telefono"],
 
-                "fechaNacimiento" => $fechaNacimiento,
+                "fechaNacimiento" => $valores["fechaNacimiento"],
 
                 "sexo" => $sexo,
 
                 "estadoCivil" => $estadoCivil === "" ? null : $estadoCivil,
 
-                "idMedico" => (int) $idMedico
+                "idMedico" => (int) $valores["idMedico"]
 
             ]
 

@@ -8,13 +8,23 @@ require_once __DIR__ . "/../backend/controllers/CitaController.php";
  * ==========================================================
  * CREAR CONTROLADOR Y CONSULTAR PACIENTES PARA EL SELECT
  * ==========================================================
- * Cada paciente trae su medico asignado: la cita siempre
- * se agenda con ese medico.
  */
 
 $controlador = new CitaController();
 
-$pacientes = $controlador->obtenerPacientesDisponibles();
+$errorSistema = null;
+
+try {
+
+    $pacientes = $controlador->obtenerPacientesDisponibles();
+
+} catch (RuntimeException $error) {
+
+    $pacientes = [];
+
+    $errorSistema = $error->getMessage();
+
+}
 
 
 /*
@@ -25,7 +35,7 @@ $pacientes = $controlador->obtenerPacientesDisponibles();
 
 $resultadoRegistro = null;
 
-$valoresFormulario = $_POST;
+$valoresFormulario = array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -77,6 +87,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
  */
 
 $fechaHoy = date("Y-m-d");
+
+$fechaMaxima = date("Y-m-d", strtotime("+" . CitaController::ANIOS_MAXIMOS_ADELANTE . " years"));
 
 $fechaMinima = $fechaHoy;
 
@@ -230,10 +242,20 @@ $fechaMinima = $fechaHoy;
                     <?php endif; ?>
 
 
-                    <form action="vista_citas_altas.php" method="POST" id="formularioCita">
+                    <form action="vista_citas_altas.php" method="POST" id="formularioCita" data-validar novalidate>
 
 
-                        <?php if (empty($pacientes)): ?>
+                        <?php if ($errorSistema !== null): ?>
+
+                            <div class="alert alert-danger" role="alert">
+
+                                <strong>No se pudo cargar la lista de pacientes.</strong>
+
+                                <?php echo htmlspecialchars($errorSistema, ENT_QUOTES, "UTF-8"); ?>
+
+                            </div>
+
+                        <?php elseif (empty($pacientes)): ?>
 
                             <div class="alert alert-warning" role="alert">
 
@@ -337,6 +359,7 @@ $fechaMinima = $fechaHoy;
                                     type="date"
                                     id="fecha_cita"
                                     name="fecha_cita"
+                                    max="<?php echo $fechaMaxima; ?>"
                                     min="<?php echo $fechaMinima; ?>"
                                     value="<?php echo htmlspecialchars($valoresFormulario["fecha_cita"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -355,6 +378,8 @@ $fechaMinima = $fechaHoy;
                                     type="time"
                                     id="hora_cita"
                                     name="hora_cita"
+                                    data-regla="hora-cita"
+                                    data-fecha="fecha_cita"
                                     value="<?php echo htmlspecialchars(substr((string) ($valoresFormulario["hora_cita"] ?? ""), 0, 5), ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
@@ -387,7 +412,7 @@ $fechaMinima = $fechaHoy;
                             </button>
 
 
-                            <button type="submit" class="boton-guardar">
+                            <button type="submit" class="boton-guardar" <?php echo empty($pacientes) ? "disabled" : ""; ?>>
 
                                 Agendar cita
 
@@ -416,8 +441,6 @@ $fechaMinima = $fechaHoy;
 /* ========================================
    FUNCIONALIDAD DEL SIDEBAR
 ======================================== */
-
-// Obtener elementos HTML
 
 const sidebar = document.querySelector(".sidebar");
 
@@ -548,9 +571,6 @@ if (selectPaciente !== null) {
 
     selectPaciente.addEventListener("change", actualizarMedicoAsignado);
 
-    // Al limpiar/restablecer el formulario, el select cambia
-    // despues del evento reset; por eso se espera un instante.
-
     selectPaciente.form.addEventListener("reset", function() {
 
         setTimeout(actualizarMedicoAsignado, 0);
@@ -563,6 +583,8 @@ if (selectPaciente !== null) {
 
 </script>
 
+
+<script src="assets/validaciones.js"></script>
 
 </body>
 

@@ -233,6 +233,8 @@ if ($toast !== null) {
                             type="search"
                             id="buscarPaciente"
                             class="campo-busqueda"
+                            maxlength="100"
+                            autocomplete="off"
                             placeholder="Buscar paciente por ID, nombre, apellido, teléfono o médico..."
                         >
 
@@ -647,9 +649,75 @@ document.addEventListener("DOMContentLoaded", function() {
  * ==========================================================
  */
 
+/*
+ * ==========================================================
+ * TRADUCIR UN ERROR AJAX A UN MENSAJE CLARO
+ * ==========================================================
+ */
+
+function mensajeErrorAjax(xhr, estado, porDefecto) {
+
+    if (xhr.responseJSON && xhr.responseJSON.mensaje) {
+
+        return xhr.responseJSON.mensaje;
+
+    }
+
+    if (estado === "timeout") {
+
+        return "El servidor tardó demasiado en responder. Intente de nuevo.";
+
+    }
+
+    if (xhr.status === 0) {
+
+        return "No hay comunicación con el servidor. Verifique que Apache esté activo en XAMPP.";
+
+    }
+
+    if (xhr.status === 404) {
+
+        return "No se encontró el archivo del servidor. Verifique que todos los archivos del proyecto estén copiados.";
+
+    }
+
+    if (estado === "parsererror") {
+
+        return "La respuesta del servidor no es válida. Revise el log de errores de PHP.";
+
+    }
+
+    if (xhr.status >= 500) {
+
+        return "Ocurrió un error interno en el servidor. Intente de nuevo.";
+
+    }
+
+    return porDefecto;
+
+}
+
+
+/*
+ * ----------------------------------------------------------
+ * PETICION EN CURSO (SE CANCELA SI EL USUARIO SIGUE
+ * ESCRIBIENDO, PARA QUE UNA RESPUESTA VIEJA NO SOBRESCRIBA
+ * LA TABLA CON RESULTADOS DE UNA BUSQUEDA ANTERIOR)
+ * ----------------------------------------------------------
+ */
+
+let peticionCarga = null;
+
+
 function cargarPacientes(accion, termino = "") {
 
-    $.ajax({
+    if (peticionCarga !== null) {
+
+        peticionCarga.abort();
+
+    }
+
+    peticionCarga = $.ajax({
 
         url: "../backend/scripts/PacienteAjax.php",
 
@@ -665,6 +733,8 @@ function cargarPacientes(accion, termino = "") {
 
         dataType: "json",
 
+        timeout: 15000,
+
         success: function(pacientes) {
 
             mostrarPacientes(pacientes);
@@ -673,17 +743,26 @@ function cargarPacientes(accion, termino = "") {
 
         error: function(xhr, estado, error) {
 
+            if (estado === "abort") {
+
+                return;
+
+            }
+
+
             console.error("Error al consultar los pacientes:");
 
             console.error(error);
 
             console.error(xhr.responseText);
 
-            $("#tablaPacientes").html(
-                '<tr><td colspan="11" class="text-center text-danger">' +
-                'Ocurrió un error al cargar los pacientes.' +
-                '</td></tr>'
-            );
+
+            const celda = $("<td>")
+                .attr("colspan", "11")
+                .addClass("text-center text-danger")
+                .text(mensajeErrorAjax(xhr, estado, "Ocurrió un error al cargar los pacientes."));
+
+            $("#tablaPacientes").empty().append($("<tr>").append(celda));
 
         }
 
@@ -798,7 +877,6 @@ const SEXOS = {
 
 };
 
-// Convierte AAAA-MM-DD (formato de MySQL) a DD/MM/AAAA
 
 function formatearFecha(fecha) {
 
@@ -838,7 +916,6 @@ function crearCelda(valor) {
  * ==========================================================
  * FUNCION PARA CREAR LA CELDA DE ACCIONES
  * ==========================================================
-
  */
 
 const ICONO_LAPIZ =
@@ -1023,6 +1100,7 @@ $(document).ready(function() {
 
         idPacientePorEliminar = $(this).data("id");
 
+
         $("#idPacienteEliminar").text(idPacientePorEliminar);
 
         $("#nombrePacienteEliminar").text($(this).data("nombre") || "");
@@ -1070,21 +1148,37 @@ $(document).ready(function() {
 
                 modalEliminar.hide();
 
+                if (!respuesta || respuesta.exito !== true) {
+
+                    alertarErrorEliminar(
+                        (respuesta && respuesta.mensaje) || "Ocurrió un error al eliminar el paciente."
+                    );
+
+                    recargarTabla();
+
+                    return;
+
+                }
+
                 mostrarToastEliminado(respuesta);
 
                 recargarTabla();
 
             },
 
-            error: function(xhr) {
+            error: function(xhr, estado) {
 
                 modalEliminar.hide();
 
-                const respuesta = xhr.responseJSON || {
-                    mensaje: "Ocurrió un error al eliminar el paciente."
-                };
+                alertarErrorEliminar(
+                    mensajeErrorAjax(xhr, estado, "Ocurrió un error al eliminar el paciente.")
+                );
 
-                alertarErrorEliminar(respuesta.mensaje);
+                if (xhr.status === 404) {
+
+                    recargarTabla();
+
+                }
 
             },
 

@@ -3,6 +3,8 @@
 require_once __DIR__ . "/../factories/RepositoryFactory.php";
 require_once __DIR__ . "/../interfaces/CitaRepositoryInterface.php";
 require_once __DIR__ . "/../interfaces/PacienteRepositoryInterface.php";
+require_once __DIR__ . "/../validadores/ValidadorCampos.php";
+require_once __DIR__ . "/../validadores/ManejadorErroresBD.php";
 
 class CitaController {
 
@@ -16,6 +18,17 @@ class CitaController {
     private CitaRepositoryInterface $citaRepository;
 
     private PacienteRepositoryInterface $pacienteRepository;
+
+
+    /*
+     * ----------------------------------------------------------
+     * LIMITES
+     * ----------------------------------------------------------
+     */
+
+    public const ANIOS_MAXIMOS_ADELANTE = 5;
+
+    public const LONGITUD_BUSQUEDA = 100;
 
 
     /*
@@ -87,7 +100,7 @@ class CitaController {
 
                 "exito" => true,
 
-                "mensaje" => "La cita se registro correctamente.",
+                "mensaje" => "La cita se registró correctamente.",
 
                 "numCita" => $numCita
 
@@ -95,19 +108,13 @@ class CitaController {
 
         } catch (PDOException $error) {
 
-            if ($error->getCode() === "23000") {
-
-                return $this->respuestaHorarioOcupado();
-
-            }
-
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al registrar la cita."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje(
+                    $error,
+                    "Ocurrió un error al registrar la cita.",
+                    $this->mensajesErrorBD()
+                )
+            );
 
         }
 
@@ -128,7 +135,10 @@ class CitaController {
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar las citas."
+            );
 
         }
 
@@ -143,13 +153,26 @@ class CitaController {
 
     public function buscarCitas($termino) {
 
+        $termino = is_scalar($termino) ? trim((string) $termino) : "";
+
+        $termino = mb_substr($termino, 0, self::LONGITUD_BUSQUEDA, "UTF-8");
+
+        if ($termino === "") {
+
+            return $this->obtenerCitas();
+
+        }
+
         try {
 
             return $this->citaRepository->buscar($termino);
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al buscar citas."
+            );
 
         }
 
@@ -159,12 +182,12 @@ class CitaController {
     /*
      * ==========================================================
      * CONSULTAR UNA CITA POR SU NUMERO
-     * ==========================================================    
+     * ==========================================================
      */
 
     public function obtenerCitaPorId($id) {
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
             return null;
 
@@ -178,7 +201,10 @@ class CitaController {
 
         } catch (PDOException $error) {
 
-            return null;
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar la cita."
+            );
 
         }
 
@@ -201,7 +227,10 @@ class CitaController {
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar los pacientes disponibles."
+            );
 
         }
 
@@ -222,12 +251,9 @@ class CitaController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El numero de cita no es valido."
-            ];
+            return ValidadorCampos::error("El número de cita no es válido.");
 
         }
 
@@ -239,17 +265,16 @@ class CitaController {
             /*
              * --------------------------------------------------
              * VERIFICAR QUE LA CITA EXISTA
-             * -------------------------------------------------
+             * --------------------------------------------------
              */
 
             $citaActual = $this->citaRepository->obtenerPorId($id);
 
             if ($citaActual === false) {
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "La cita que intenta modificar no existe."
-                ];
+                return ValidadorCampos::error(
+                    "La cita que intenta modificar ya no existe. Es posible que haya sido eliminada."
+                );
 
             }
 
@@ -296,7 +321,7 @@ class CitaController {
 
                 "exito" => true,
 
-                "mensaje" => "La cita se modifico correctamente.",
+                "mensaje" => "La cita se modificó correctamente.",
 
                 "numCita" => $id
 
@@ -304,19 +329,13 @@ class CitaController {
 
         } catch (PDOException $error) {
 
-            if ($error->getCode() === "23000") {
-
-                return $this->respuestaHorarioOcupado();
-
-            }
-
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al modificar la cita."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje(
+                    $error,
+                    "Ocurrió un error al modificar la cita.",
+                    $this->mensajesErrorBD()
+                )
+            );
 
         }
 
@@ -337,12 +356,9 @@ class CitaController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El numero de cita no es valido."
-            ];
+            return ValidadorCampos::error("El número de cita no es válido.");
 
         }
 
@@ -361,10 +377,9 @@ class CitaController {
 
             if ($filasEliminadas === 0) {
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "La cita que intenta eliminar no existe."
-                ];
+                return ValidadorCampos::error(
+                    "La cita que intenta eliminar no existe o ya fue eliminada."
+                );
 
             }
 
@@ -372,7 +387,7 @@ class CitaController {
 
                 "exito" => true,
 
-                "mensaje" => "La cita se elimino correctamente.",
+                "mensaje" => "La cita se eliminó correctamente.",
 
                 "numCita" => $id
 
@@ -380,13 +395,9 @@ class CitaController {
 
         } catch (PDOException $error) {
 
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al eliminar la cita."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "Ocurrió un error al eliminar la cita.")
+            );
 
         }
 
@@ -401,9 +412,27 @@ class CitaController {
 
     private function respuestaHorarioOcupado() {
 
+        return ValidadorCampos::error(
+            "El médico ya tiene una cita registrada en esa fecha y hora. Seleccione otro horario."
+        );
+
+    }
+
+
+    /*
+     * ==========================================================
+     * MENSAJES PARA ERRORES DE MYSQL PROPIOS DE CITAS
+     * ==========================================================
+     */
+
+    private function mensajesErrorBD() {
+
         return [
-            "exito" => false,
-            "mensaje" => "El medico ya tiene una cita registrada en esa fecha y hora. Seleccione otro horario."
+
+            1062 => $this->respuestaHorarioOcupado()["mensaje"],
+
+            1452 => "El paciente ya no existe o cambió de médico asignado. Actualice la página e intente de nuevo."
+
         ];
 
     }
@@ -425,10 +454,7 @@ class CitaController {
 
         if (!is_array($datos)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "Los datos recibidos no son validos."
-            ];
+            return ValidadorCampos::error("Los datos recibidos no son válidos.");
 
         }
 
@@ -439,11 +465,31 @@ class CitaController {
          * ------------------------------------------------------
          */
 
-        $fechaCita = trim($datos["fechaCita"] ?? "");
+        $campos = [
 
-        $horaCita = trim($datos["horaCita"] ?? "");
+            "idPaciente" => "paciente",
 
-        $idPaciente = $datos["idPaciente"] ?? "";
+            "fechaCita" => "fecha de la cita",
+
+            "horaCita" => "hora de la cita"
+
+        ];
+
+        $valores = [];
+
+        foreach ($campos as $clave => $etiqueta) {
+
+            $valor = ValidadorCampos::texto($datos, $clave);
+
+            if ($valor === null) {
+
+                return ValidadorCampos::error("El campo $etiqueta no es válido.");
+
+            }
+
+            $valores[$clave] = $valor;
+
+        }
 
 
         /*
@@ -452,12 +498,25 @@ class CitaController {
          * ------------------------------------------------------
          */
 
-        if ($fechaCita === "" || $horaCita === "" || $idPaciente === "") {
+        $faltantes = [];
 
-            return [
-                "exito" => false,
-                "mensaje" => "Todos los campos son obligatorios."
-            ];
+        foreach ($campos as $clave => $etiqueta) {
+
+            if ($valores[$clave] === "") {
+
+                $faltantes[] = $etiqueta;
+
+            }
+
+        }
+
+        if (count($faltantes) > 0) {
+
+            return ValidadorCampos::error(
+                count($faltantes) === count($campos)
+                    ? "Todos los campos son obligatorios."
+                    : "Faltan campos obligatorios: " . implode(", ", $faltantes) . "."
+            );
 
         }
 
@@ -468,35 +527,37 @@ class CitaController {
          * ------------------------------------------------------
          */
 
-        $fecha = DateTime::createFromFormat("!Y-m-d", $fechaCita);
+        $fechaCita = $valores["fechaCita"];
 
-        if ($fecha === false || $fecha->format("Y-m-d") !== $fechaCita) {
+        $fecha = ValidadorCampos::fecha($fechaCita);
 
-            return [
-                "exito" => false,
-                "mensaje" => "La fecha de la cita no es valida."
-            ];
+        if ($fecha === null) {
+
+            return ValidadorCampos::error(
+                "La fecha de la cita no es válida. Use una fecha existente con formato AAAA-MM-DD."
+            );
 
         }
 
         $conservaFechaActual = $citaActual !== null
             && $citaActual["fechaCita"] === $fechaCita;
 
-        if ($fecha < new DateTime("today") && !$conservaFechaActual) {
+        $hoy = new DateTime("today");
 
-            return [
-                "exito" => false,
-                "mensaje" => "La fecha de la cita no puede ser anterior a hoy."
-            ];
+        if ($fecha < $hoy && !$conservaFechaActual) {
+
+            return ValidadorCampos::error("La fecha de la cita no puede ser anterior a hoy.");
 
         }
 
-        if ((int) $fecha->format("Y") > (int) date("Y") + 5) {
+        $fechaLimite = (clone $hoy)->modify("+" . self::ANIOS_MAXIMOS_ADELANTE . " years");
 
-            return [
-                "exito" => false,
-                "mensaje" => "La fecha de la cita es demasiado lejana."
-            ];
+        if ($fecha > $fechaLimite) {
+
+            return ValidadorCampos::error(
+                "La fecha de la cita no puede ser posterior a " . $fechaLimite->format("d/m/Y")
+                . " (máximo " . self::ANIOS_MAXIMOS_ADELANTE . " años)."
+            );
 
         }
 
@@ -507,16 +568,35 @@ class CitaController {
          * ------------------------------------------------------
          */
 
-        if (preg_match("/^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/", $horaCita) !== 1) {
+        $horaCita = ValidadorCampos::hora($valores["horaCita"]);
 
-            return [
-                "exito" => false,
-                "mensaje" => "La hora de la cita no es valida."
-            ];
+        if ($horaCita === null) {
+
+            return ValidadorCampos::error("La hora de la cita no es válida. Use el formato HH:MM (24 horas).");
 
         }
 
-        $horaCita = substr($horaCita, 0, 5) . ":00";
+
+        /*
+         * ------------------------------------------------------
+         * SI LA CITA ES HOY, LA HORA NO PUEDE HABER PASADO
+         * ------------------------------------------------------
+         */
+
+        $conservaHorarioActual = $conservaFechaActual
+            && substr((string) $citaActual["horaCita"], 0, 5) === substr($horaCita, 0, 5);
+
+        if (
+            $fechaCita === $hoy->format("Y-m-d") &&
+            $horaCita <= date("H:i:s") &&
+            !$conservaHorarioActual
+        ) {
+
+            return ValidadorCampos::error(
+                "La hora de la cita ya pasó. Para hoy seleccione una hora posterior a las " . date("H:i") . "."
+            );
+
+        }
 
 
         /*
@@ -525,34 +605,29 @@ class CitaController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($idPaciente, FILTER_VALIDATE_INT) === false || (int) $idPaciente <= 0) {
+        if (!ValidadorCampos::esId($valores["idPaciente"])) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "Debe seleccionar un paciente valido."
-            ];
+            return ValidadorCampos::error("Debe seleccionar un paciente válido.");
 
         }
 
         try {
 
-            $paciente = $this->pacienteRepository->obtenerPorId((int) $idPaciente);
+            $paciente = $this->pacienteRepository->obtenerPorId((int) $valores["idPaciente"]);
 
         } catch (PDOException $error) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "No fue posible verificar el paciente seleccionado."
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "No fue posible verificar el paciente seleccionado.")
+            );
 
         }
 
         if ($paciente === false) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El paciente seleccionado no existe."
-            ];
+            return ValidadorCampos::error(
+                "El paciente seleccionado ya no existe. Actualice la página y seleccione otro."
+            );
 
         }
 

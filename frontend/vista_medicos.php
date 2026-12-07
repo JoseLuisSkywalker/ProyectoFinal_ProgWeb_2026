@@ -24,8 +24,7 @@ if (isset($_SESSION["toast"])) {
  * ==========================================================
  * ESTILO Y ETIQUETA DEL TOAST SEGUN SU TIPO
  * ==========================================================
- * success    -> verde  (alta de medico)
- * modificado -> naranja (cambio de medico)
+
  */
 
 $clasesToast = [
@@ -233,6 +232,8 @@ if ($toast !== null) {
                             type="search"
                             id="buscarMedico"
                             class="campo-busqueda"
+                            maxlength="100"
+                            autocomplete="off"
                             placeholder="Buscar médico por nombre, apellido o departamento..."
                         >
 
@@ -645,9 +646,69 @@ document.addEventListener("DOMContentLoaded", function() {
  * ==========================================================
  */
 
+/*
+ * ==========================================================
+ * TRADUCIR UN ERROR AJAX A UN MENSAJE CLARO
+ * ==========================================================
+ */
+
+function mensajeErrorAjax(xhr, estado, porDefecto) {
+
+    if (xhr.responseJSON && xhr.responseJSON.mensaje) {
+
+        return xhr.responseJSON.mensaje;
+
+    }
+
+    if (estado === "timeout") {
+
+        return "El servidor tardó demasiado en responder. Intente de nuevo.";
+
+    }
+
+    if (xhr.status === 0) {
+
+        return "No hay comunicación con el servidor. Verifique que Apache esté activo en XAMPP.";
+
+    }
+
+    if (xhr.status === 404) {
+
+        return "No se encontró el archivo del servidor. Verifique que todos los archivos del proyecto estén copiados.";
+
+    }
+
+    if (estado === "parsererror") {
+
+        return "La respuesta del servidor no es válida. Revise el log de errores de PHP.";
+
+    }
+
+    if (xhr.status >= 500) {
+
+        return "Ocurrió un error interno en el servidor. Intente de nuevo.";
+
+    }
+
+    return porDefecto;
+
+}
+
+
+
+
+let peticionCarga = null;
+
+
 function cargarMedicos(accion, termino = "") {
 
-    $.ajax({
+    if (peticionCarga !== null) {
+
+        peticionCarga.abort();
+
+    }
+
+    peticionCarga = $.ajax({
 
         url: "../backend/scripts/MedicoAjax.php",
 
@@ -663,6 +724,8 @@ function cargarMedicos(accion, termino = "") {
 
         dataType: "json",
 
+        timeout: 15000,
+
         success: function(medicos) {
 
             mostrarMedicos(medicos);
@@ -671,17 +734,26 @@ function cargarMedicos(accion, termino = "") {
 
         error: function(xhr, estado, error) {
 
+            if (estado === "abort") {
+
+                return;
+
+            }
+
+
             console.error("Error al consultar los médicos:");
 
             console.error(error);
 
             console.error(xhr.responseText);
 
-            $("#tablaMedicos").html(
-                '<tr><td colspan="10" class="text-center text-danger">' +
-                'Ocurrió un error al cargar los médicos.' +
-                '</td></tr>'
-            );
+
+            const celda = $("<td>")
+                .attr("colspan", "10")
+                .addClass("text-center text-danger")
+                .text(mensajeErrorAjax(xhr, estado, "Ocurrió un error al cargar los médicos."));
+
+            $("#tablaMedicos").empty().append($("<tr>").append(celda));
 
         }
 
@@ -1038,21 +1110,42 @@ $(document).ready(function() {
 
                 modalEliminar.hide();
 
+                if (!respuesta || respuesta.exito !== true) {
+
+                    alertarErrorEliminar(
+                        (respuesta && respuesta.mensaje) || "Ocurrió un error al eliminar el médico."
+                    );
+
+                    recargarTabla();
+
+                    return;
+
+                }
+
                 mostrarToastEliminado(respuesta);
 
                 recargarTabla();
 
             },
 
-            error: function(xhr) {
+            error: function(xhr, estado) {
 
                 modalEliminar.hide();
 
-                const respuesta = xhr.responseJSON || {
-                    mensaje: "Ocurrió un error al eliminar el médico."
-                };
+                alertarErrorEliminar(
+                    mensajeErrorAjax(xhr, estado, "Ocurrió un error al eliminar el médico.")
+                );
 
-                alertarErrorEliminar(respuesta.mensaje);
+                /*
+                 * Si ya no existia (404), se recarga la tabla para
+                 * que desaparezca de la lista.
+                 */
+
+                if (xhr.status === 404) {
+
+                    recargarTabla();
+
+                }
 
             },
 

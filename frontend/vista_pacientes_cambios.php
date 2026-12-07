@@ -12,7 +12,19 @@ require_once __DIR__ . "/../backend/controllers/PacienteController.php";
 
 $controlador = new PacienteController();
 
-$medicos = $controlador->obtenerMedicosDisponibles();
+$errorSistema = null;
+
+try {
+
+    $medicos = $controlador->obtenerMedicosDisponibles();
+
+} catch (RuntimeException $error) {
+
+    $medicos = [];
+
+    $errorSistema = $error->getMessage();
+
+}
 
 $resultadoCambio = null;
 
@@ -21,15 +33,23 @@ $resultadoCambio = null;
  * ==========================================================
  * IDENTIFICAR EL PACIENTE A MODIFICAR
  * ==========================================================
- * En GET llega por la URL (?id=) y en POST por el campo
- * oculto del formulario.
  */
 
 $idPaciente = $_SERVER["REQUEST_METHOD"] === "POST"
     ? ($_POST["id_paciente"] ?? "")
     : ($_GET["id"] ?? "");
 
-$paciente = $controlador->obtenerPacientePorId($idPaciente);
+try {
+
+    $paciente = $controlador->obtenerPacientePorId($idPaciente);
+
+} catch (RuntimeException $error) {
+
+    $paciente = null;
+
+    $errorSistema = $error->getMessage();
+
+}
 
 
 /*
@@ -97,15 +117,13 @@ if ($paciente !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
  * ==========================================================
  * VALORES DEL FORMULARIO
  * ==========================================================
- * Si hubo un error se conservan los datos capturados;
- * si no, se precargan los datos actuales del paciente.
  */
 
 $valoresFormulario = [];
 
 if ($paciente !== null) {
 
-    $valoresFormulario = $resultadoCambio !== null ? $_POST : [
+    $valoresFormulario = $resultadoCambio !== null ? array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST) : [
 
         "nombre" => $paciente["nombre"],
 
@@ -132,8 +150,6 @@ if ($paciente !== null) {
  * ==========================================================
  * OPCIONES DE LOS SELECT
  * ==========================================================
- * Si el estado civil guardado no esta en la lista, se
- * agrega para no perderlo al guardar.
  */
 
 $estadosCiviles = PacienteController::ESTADOS_CIVILES;
@@ -283,7 +299,29 @@ $fechaHoy = date("Y-m-d");
                 <div class="panel-formulario">
 
 
-                    <?php if ($paciente === null): ?>
+                    <?php if ($errorSistema !== null): ?>
+
+                        <!-- ERROR DEL SISTEMA (POR EJEMPLO SIN CONEXION) -->
+
+                        <div class="alert alert-danger" role="alert">
+
+                            <strong>No se pudo cargar la información.</strong>
+
+                            <?php echo htmlspecialchars($errorSistema, ENT_QUOTES, "UTF-8"); ?>
+
+                        </div>
+
+                        <div class="acciones-formulario">
+
+                            <a href="vista_pacientes.php" class="boton-cancelar">
+
+                                Regresar a pacientes
+
+                            </a>
+
+                        </div>
+
+                    <?php elseif ($paciente === null): ?>
 
                         <!-- PACIENTE NO ENCONTRADO -->
 
@@ -323,7 +361,7 @@ $fechaHoy = date("Y-m-d");
                     <?php endif; ?>
 
 
-                    <form action="vista_pacientes_cambios.php" method="POST">
+                    <form action="vista_pacientes_cambios.php" method="POST" data-validar novalidate>
 
 
                         <!-- ID DEL PACIENTE (NO SE PUEDE MODIFICAR) -->
@@ -335,7 +373,17 @@ $fechaHoy = date("Y-m-d");
                         >
 
 
-                        <?php if (empty($medicos)): ?>
+                        <?php if ($errorSistema !== null): ?>
+
+                            <div class="alert alert-danger" role="alert">
+
+                                <strong>No se pudo cargar la lista de médicos.</strong>
+
+                                <?php echo htmlspecialchars($errorSistema, ENT_QUOTES, "UTF-8"); ?>
+
+                            </div>
+
+                        <?php elseif (empty($medicos)): ?>
 
                             <div class="alert alert-warning" role="alert">
 
@@ -389,6 +437,8 @@ $fechaHoy = date("Y-m-d");
                                     type="text"
                                     id="nombre"
                                     name="nombre"
+                                    data-regla="nombre"
+                                    autocomplete="off"
                                     placeholder="Ingrese el nombre"
                                     maxlength="45"
                                     value="<?php echo htmlspecialchars($valoresFormulario["nombre"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
@@ -408,6 +458,8 @@ $fechaHoy = date("Y-m-d");
                                     type="text"
                                     id="primer_apellido"
                                     name="primer_apellido"
+                                    data-regla="nombre"
+                                    autocomplete="off"
                                     placeholder="Ingrese el primer apellido"
                                     maxlength="45"
                                     value="<?php echo htmlspecialchars($valoresFormulario["primer_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
@@ -427,6 +479,8 @@ $fechaHoy = date("Y-m-d");
                                     type="text"
                                     id="segundo_apellido"
                                     name="segundo_apellido"
+                                    data-regla="nombre"
+                                    autocomplete="off"
                                     placeholder="Ingrese el segundo apellido"
                                     maxlength="45"
                                     value="<?php echo htmlspecialchars($valoresFormulario["segundo_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
@@ -538,6 +592,8 @@ $fechaHoy = date("Y-m-d");
                                     type="tel"
                                     id="telefono"
                                     name="telefono"
+                                    data-regla="telefono"
+                                    inputmode="numeric"
                                     placeholder="Ingrese el número telefónico"
                                     maxlength="10"
                                     pattern="[0-9]{10}"
@@ -752,6 +808,8 @@ window.addEventListener("resize", function() {
 
 </script>
 
+
+<script src="assets/validaciones.js"></script>
 
 </body>
 

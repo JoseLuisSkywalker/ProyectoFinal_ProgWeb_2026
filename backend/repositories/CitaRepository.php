@@ -5,13 +5,13 @@ require_once __DIR__ . "/../interfaces/CitaRepositoryInterface.php";
 
 class CitaRepository implements CitaRepositoryInterface {
 
-    private $conexion;
+    private $conexion = null;
 
 
     /*
      * ----------------------------------------------------------
      * CONSULTA BASE: CITA + NOMBRE DEL PACIENTE Y DEL MEDICO
-     * ------------------------------------------------------
+     * ----------------------------------------------------------
      */
 
     private const SELECT_BASE = "SELECT
@@ -29,15 +29,20 @@ class CitaRepository implements CitaRepositoryInterface {
 
     /*
      * ==========================================================
-     * CONSTRUCTOR
+     * OBTENER LA CONEXION PDO (SINGLETON)
      * ==========================================================
      */
 
-    public function __construct() {
 
-        $conexionBD = ConexionBDWellmeadows::getInstancia();
+    private function conexion() {
 
-        $this->conexion = $conexionBD->getConexion();
+        if ($this->conexion === null) {
+
+            $this->conexion = ConexionBDWellmeadows::getInstancia()->getConexion();
+
+        }
+
+        return $this->conexion;
 
     }
 
@@ -46,14 +51,13 @@ class CitaRepository implements CitaRepositoryInterface {
      * ==========================================================
      * CONSULTAR TODAS LAS CITAS
      * ==========================================================
-     * Ordenadas por fecha y hora.
      */
 
     public function obtenerTodos() {
 
         $sql = self::SELECT_BASE . " ORDER BY c.fechaCita ASC, c.horaCita ASC, c.numCita ASC";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->execute();
 
@@ -72,7 +76,7 @@ class CitaRepository implements CitaRepositoryInterface {
 
         $sql = self::SELECT_BASE . " WHERE c.numCita = :numCita";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":numCita", $id, PDO::PARAM_INT);
 
@@ -101,7 +105,7 @@ class CitaRepository implements CitaRepositoryInterface {
                 OR CONCAT(m.nombre, ' ', m.primerApellido, ' ', m.segundoApellido) LIKE :nombreMedico
                 ORDER BY c.fechaCita ASC, c.horaCita ASC, c.numCita ASC";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $parametro = "%" . $termino . "%";
 
@@ -145,7 +149,7 @@ class CitaRepository implements CitaRepositoryInterface {
 
         }
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindValue(":fechaCita", $fechaCita);
 
@@ -186,13 +190,13 @@ class CitaRepository implements CitaRepositoryInterface {
                     :idMedico
                 )";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $this->vincularDatos($consulta, $datos);
 
         $consulta->execute();
 
-        return $this->conexion->lastInsertId();
+        return $this->conexion()->lastInsertId();
 
     }
 
@@ -212,7 +216,7 @@ class CitaRepository implements CitaRepositoryInterface {
                     idMedico = :idMedico
                 WHERE numCita = :numCita";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindValue(":numCita", $id, PDO::PARAM_INT);
 
@@ -235,7 +239,7 @@ class CitaRepository implements CitaRepositoryInterface {
 
         $sql = "DELETE FROM Citas WHERE numCita = :numCita";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":numCita", $id, PDO::PARAM_INT);
 
@@ -250,7 +254,6 @@ class CitaRepository implements CitaRepositoryInterface {
      * ==========================================================
      * VINCULAR LOS DATOS DE LA CITA A LA CONSULTA
      * ==========================================================
-     * Compartido por registrar() y actualizar().
      */
 
     private function vincularDatos($consulta, $datos) {

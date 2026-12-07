@@ -5,20 +5,26 @@ require_once __DIR__ . "/../interfaces/MedicoRepositoryInterface.php";
 
 class MedicoRepository implements MedicoRepositoryInterface {
 
-    private $conexion;
+    private $conexion = null;
 
 
     /*
      * ==========================================================
-     * CONSTRUCTOR
+     * OBTENER LA CONEXION PDO (SINGLETON)
      * ==========================================================
      */
 
-    public function __construct() {
+  
 
-        $conexionBD = ConexionBDWellmeadows::getInstancia();
+    private function conexion() {
 
-        $this->conexion = $conexionBD->getConexion();
+        if ($this->conexion === null) {
+
+            $this->conexion = ConexionBDWellmeadows::getInstancia()->getConexion();
+
+        }
+
+        return $this->conexion;
 
     }
 
@@ -33,7 +39,7 @@ class MedicoRepository implements MedicoRepositoryInterface {
 
         $sql = "SELECT * FROM Medicos";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->execute();
 
@@ -52,7 +58,7 @@ class MedicoRepository implements MedicoRepositoryInterface {
 
         $sql = "SELECT * FROM Medicos WHERE idMedico = :idMedico";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":idMedico", $id, PDO::PARAM_INT);
 
@@ -79,7 +85,7 @@ class MedicoRepository implements MedicoRepositoryInterface {
                 OR CAST(numeroDepartamento AS CHAR) LIKE :numeroDepartamento
                 ORDER BY idMedico ASC";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $parametro = "%" . $termino . "%";
 
@@ -129,7 +135,7 @@ class MedicoRepository implements MedicoRepositoryInterface {
                     :telefono
                 )";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":nombre", $datos["nombre"]);
         $consulta->bindParam(":primerApellido", $datos["primerApellido"]);
@@ -142,7 +148,7 @@ class MedicoRepository implements MedicoRepositoryInterface {
 
         $consulta->execute();
 
-        return $this->conexion->lastInsertId();
+        return $this->conexion()->lastInsertId();
 
     }
 
@@ -166,7 +172,7 @@ class MedicoRepository implements MedicoRepositoryInterface {
                     telefono = :telefono
                 WHERE idMedico = :idMedico";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":idMedico", $id, PDO::PARAM_INT);
         $consulta->bindParam(":nombre", $datos["nombre"]);
@@ -195,13 +201,54 @@ class MedicoRepository implements MedicoRepositoryInterface {
 
         $sql = "DELETE FROM Medicos WHERE idMedico = :idMedico";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":idMedico", $id, PDO::PARAM_INT);
 
         $consulta->execute();
 
         return $consulta->rowCount();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * VERIFICAR SI YA EXISTE UN MEDICO CON EL MISMO NOMBRE
+     * COMPLETO Y TELEFONO
+     * ==========================================================
+     */
+
+    public function existeDuplicado($datos, $excluirId = null) {
+
+        $sql = "SELECT COUNT(*) FROM Medicos
+                WHERE nombre = :nombre
+                AND primerApellido = :primerApellido
+                AND segundoApellido = :segundoApellido
+                AND telefono = :telefono";
+
+        if ($excluirId !== null) {
+
+            $sql .= " AND idMedico <> :excluirId";
+
+        }
+
+        $consulta = $this->conexion()->prepare($sql);
+
+        $consulta->bindValue(":nombre", $datos["nombre"]);
+        $consulta->bindValue(":primerApellido", $datos["primerApellido"]);
+        $consulta->bindValue(":segundoApellido", $datos["segundoApellido"]);
+        $consulta->bindValue(":telefono", $datos["telefono"]);
+
+        if ($excluirId !== null) {
+
+            $consulta->bindValue(":excluirId", $excluirId, PDO::PARAM_INT);
+
+        }
+
+        $consulta->execute();
+
+        return (int) $consulta->fetchColumn() > 0;
 
     }
 

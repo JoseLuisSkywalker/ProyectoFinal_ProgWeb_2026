@@ -1,8 +1,16 @@
 <?php
 
-ini_set("display_errors", 1);
+/*
+ * ==========================================================
+ * CONFIGURACION DE ERRORES
+ * ==========================================================
+ */
 
-ini_set("display_startup_errors", 1);
+ini_set("display_errors", 0);
+
+ini_set("display_startup_errors", 0);
+
+ini_set("log_errors", 1);
 
 error_reporting(E_ALL);
 
@@ -20,33 +28,15 @@ header("Content-Type: application/json; charset=UTF-8");
 
 /*
  * ==========================================================
- * CREAR CONTROLADOR
+ * FUNCION PARA RESPONDER Y TERMINAR
  * ==========================================================
  */
 
-$controlador = new CitaController();
+function responderCita($datos, $codigoHttp = 200) {
 
+    http_response_code($codigoHttp);
 
-/*
- * ==========================================================
- * IDENTIFICAR ACCION SOLICITADA
- * ==========================================================
- */
-
-$accion = $_POST["accion"] ?? $_GET["accion"] ?? "";
-
-
-/*
- * ==========================================================
- * CONSULTAR TODAS LAS CITAS
- * ==========================================================
- */
-
-if ($accion === "listar") {
-
-    $citas = $controlador->obtenerCitas();
-
-    echo json_encode($citas);
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
     exit;
 
@@ -55,73 +45,155 @@ if ($accion === "listar") {
 
 /*
  * ==========================================================
- * BUSCAR CITAS
+ * FUNCION PARA RESPONDER UN ERROR
  * ==========================================================
  */
 
-if ($accion === "buscar") {
+function responderErrorCita($mensaje, $codigoHttp) {
 
-    $termino = trim($_GET["termino"] ?? "");
-
-    $citas = $controlador->buscarCitas($termino);
-
-    echo json_encode($citas);
-
-    exit;
+    responderCita([
+        "exito" => false,
+        "error" => true,
+        "mensaje" => $mensaje
+    ], $codigoHttp);
 
 }
 
 
-/*
- * ==========================================================
- * ELIMINAR CITA
- * ==========================================================
- * Solo se acepta por POST porque modifica la base de datos.
- */
+try {
 
-if ($accion === "eliminar") {
+    /*
+     * ======================================================
+     * IDENTIFICAR METODO Y ACCION SOLICITADA
+     * ======================================================
+     */
 
-    if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    $metodo = $_SERVER["REQUEST_METHOD"] ?? "GET";
 
-        http_response_code(405);
+    $accion = $metodo === "POST"
+        ? ($_POST["accion"] ?? "")
+        : ($_GET["accion"] ?? "");
 
-        echo json_encode([
-            "exito" => false,
-            "mensaje" => "La eliminacion solo se permite por POST."
-        ]);
+    if (!is_string($accion) || $accion === "") {
 
-        exit;
+        responderErrorCita("No se indicó la acción solicitada.", 400);
 
     }
 
-    $numCita = $_POST["numCita"] ?? "";
+    $accionesPermitidas = [
 
-    $resultado = $controlador->eliminarCita($numCita);
+        "listar" => "GET",
 
-    if ($resultado["exito"] === false) {
+        "buscar" => "GET",
 
-        http_response_code(400);
+        "eliminar" => "POST"
+
+    ];
+
+    if (!array_key_exists($accion, $accionesPermitidas)) {
+
+        responderErrorCita("La acción solicitada no es válida.", 400);
 
     }
 
-    echo json_encode($resultado);
+    if ($metodo !== $accionesPermitidas[$accion]) {
 
-    exit;
+        header("Allow: " . $accionesPermitidas[$accion]);
+
+        responderErrorCita(
+            "La acción \"$accion\" solo se permite por " . $accionesPermitidas[$accion] . ".",
+            405
+        );
+
+    }
+
+
+    /*
+     * ======================================================
+     * CREAR CONTROLADOR
+     * ======================================================
+     */
+
+    $controlador = new CitaController();
+
+
+    /*
+     * ======================================================
+     * CONSULTAR TODAS LAS CITAS
+     * ======================================================
+     */
+
+    if ($accion === "listar") {
+
+        responderCita($controlador->obtenerCitas());
+
+    }
+
+
+    /*
+     * ======================================================
+     * BUSCAR CITAS
+     * ======================================================
+     */
+
+    if ($accion === "buscar") {
+
+        $termino = $_GET["termino"] ?? "";
+
+        if (!is_string($termino)) {
+
+            responderErrorCita("El término de búsqueda no es válido.", 400);
+
+        }
+
+        responderCita($controlador->buscarCitas($termino));
+
+    }
+
+
+    /*
+     * ======================================================
+     * ELIMINAR CITA
+     * ======================================================
+     */
+
+    if ($accion === "eliminar") {
+
+        $id = $_POST["numCita"] ?? "";
+
+        if ($id === "" || $id === null) {
+
+            responderErrorCita("No se indicó la cita a eliminar.", 400);
+
+        }
+
+        $resultado = $controlador->eliminarCita($id);
+
+        if ($resultado["exito"] === false) {
+
+
+            $codigo = strpos($resultado["mensaje"], "no existe") !== false ? 404 : 400;
+
+            responderCita($resultado, $codigo);
+
+        }
+
+        responderCita($resultado);
+
+    }
+
+} catch (RuntimeException $error) {
+
+
+    responderErrorCita($error->getMessage(), 500);
+
+} catch (Throwable $error) {
+
+
+    error_log("[WellmeadowsHospital] " . $error->getMessage());
+
+    responderErrorCita("Ocurrió un error inesperado en el servidor. Intente de nuevo.", 500);
 
 }
-
-
-/*
- * ==========================================================
- * ACCION NO VALIDA
- * ==========================================================
- */
-
-http_response_code(400);
-
-echo json_encode([
-    "error" => true,
-    "mensaje" => "La acción solicitada no es válida."
-]);
 
 ?>

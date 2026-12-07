@@ -2181,3 +2181,59 @@ body {
     text-align: center;
 
 }
+
+/* ========================================
+   VALIDACIONES DE FORMULARIOS
+   (usadas por assets/validaciones.js)
+======================================== */
+
+/* CAMPO CON ERROR */
+
+.campo-formulario input.campo-invalido,
+
+.campo-formulario select.campo-invalido {
+
+    border-color: #dc2626;
+
+    background-color: #fef2f2;
+
+}
+
+
+.campo-formulario input.campo-invalido:focus,
+
+.campo-formulario select.campo-invalido:focus {
+
+    border-color: #dc2626;
+
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+
+}
+
+
+/* MENSAJE DEBAJO DEL CAMPO */
+
+.campo-formulario .mensaje-error {
+
+    display: block;
+
+    margin-top: 6px;
+
+    color: #dc2626;
+
+    font-size: 0.8rem;
+
+    line-height: 1.3;
+
+}
+
+
+/* BOTÓN DESHABILITADO MIENTRAS SE GUARDA */
+
+.boton-guardar:disabled {
+
+    opacity: 0.65;
+
+    cursor: wait;
+
+}

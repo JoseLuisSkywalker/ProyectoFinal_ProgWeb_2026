@@ -12,7 +12,19 @@ require_once __DIR__ . "/../backend/controllers/PacienteController.php";
 
 $controlador = new PacienteController();
 
-$medicos = $controlador->obtenerMedicosDisponibles();
+$errorSistema = null;
+
+try {
+
+    $medicos = $controlador->obtenerMedicosDisponibles();
+
+} catch (RuntimeException $error) {
+
+    $medicos = [];
+
+    $errorSistema = $error->getMessage();
+
+}
 
 
 /*
@@ -23,7 +35,7 @@ $medicos = $controlador->obtenerMedicosDisponibles();
 
 $resultadoRegistro = null;
 
-$valoresFormulario = $_POST;
+$valoresFormulario = array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -125,7 +137,6 @@ $fechaHoy = date("Y-m-d");
 
          <?php include 'includes/sidebar.php'; ?>
 
-        <!-- FONDO OSCURO PARA EL MENÚ LATERAL -->
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -263,10 +274,20 @@ $fechaHoy = date("Y-m-d");
                 <?php endif; ?>
 
 
-                    <form action="vista_pacientes_altas.php" method="POST">
+                    <form action="vista_pacientes_altas.php" method="POST" data-validar novalidate>
 
 
-                        <?php if (empty($medicos)): ?>
+                        <?php if ($errorSistema !== null): ?>
+
+                            <div class="alert alert-danger" role="alert">
+
+                                <strong>No se pudo cargar la lista de médicos.</strong>
+
+                                <?php echo htmlspecialchars($errorSistema, ENT_QUOTES, "UTF-8"); ?>
+
+                            </div>
+
+                        <?php elseif (empty($medicos)): ?>
 
                             <div class="alert alert-warning" role="alert">
 
@@ -303,6 +324,8 @@ $fechaHoy = date("Y-m-d");
                                     type="text"
                                     id="nombre"
                                     name="nombre"
+                                    data-regla="nombre"
+                                    autocomplete="off"
                                     placeholder="Ingrese el nombre"
                                     maxlength="45"
                                     value="<?php echo htmlspecialchars($valoresFormulario["nombre"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
@@ -322,6 +345,8 @@ $fechaHoy = date("Y-m-d");
                                     type="text"
                                     id="primer_apellido"
                                     name="primer_apellido"
+                                    data-regla="nombre"
+                                    autocomplete="off"
                                     placeholder="Ingrese el primer apellido"
                                     maxlength="45"
                                     value="<?php echo htmlspecialchars($valoresFormulario["primer_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
@@ -341,6 +366,8 @@ $fechaHoy = date("Y-m-d");
                                     type="text"
                                     id="segundo_apellido"
                                     name="segundo_apellido"
+                                    data-regla="nombre"
+                                    autocomplete="off"
                                     placeholder="Ingrese el segundo apellido"
                                     maxlength="45"
                                     value="<?php echo htmlspecialchars($valoresFormulario["segundo_apellido"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
@@ -452,6 +479,8 @@ $fechaHoy = date("Y-m-d");
                                     type="tel"
                                     id="telefono"
                                     name="telefono"
+                                    data-regla="telefono"
+                                    inputmode="numeric"
                                     placeholder="Ingrese el número telefónico"
                                     maxlength="10"
                                     pattern="[0-9]{10}"
@@ -515,7 +544,7 @@ $fechaHoy = date("Y-m-d");
                             </button>
 
 
-                            <button type="submit" class="boton-guardar">
+                            <button type="submit" class="boton-guardar" <?php echo empty($medicos) ? "disabled" : ""; ?>>
 
                                 Registrar paciente
 
@@ -647,6 +676,8 @@ window.addEventListener("resize", function() {
 
 </script>
 
+
+<script src="assets/validaciones.js"></script>
 
 </body>
 

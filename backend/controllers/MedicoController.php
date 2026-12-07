@@ -2,6 +2,8 @@
 
 require_once __DIR__ . "/../factories/RepositoryFactory.php";
 require_once __DIR__ . "/../interfaces/MedicoRepositoryInterface.php";
+require_once __DIR__ . "/../validadores/ValidadorCampos.php";
+require_once __DIR__ . "/../validadores/ManejadorErroresBD.php";
 
 class MedicoController {
 
@@ -16,10 +18,24 @@ class MedicoController {
 
 
     /*
+     * ----------------------------------------------------------
+     * VALORES PERMITIDOS
+     * ----------------------------------------------------------
+     */
+
+    public const NUMERO_DEPARTAMENTO_MIN = 1;
+
+    public const NUMERO_DEPARTAMENTO_MAX = 17;
+
+    public const NUMERO_DOMICILIO_MAX = 99999;
+
+    public const LONGITUD_BUSQUEDA = 100;
+
+
+    /*
      * ==========================================================
      * CONSTRUCTOR
      * ==========================================================
-     * Si no se recibe un repositorio, se solicita a la fabrica.
      */
 
     public function __construct(?MedicoRepositoryInterface $medicoRepository = null) {
@@ -63,13 +79,19 @@ class MedicoController {
 
         try {
 
+            if ($this->medicoRepository->existeDuplicado($datosMedico)) {
+
+                return $this->respuestaDuplicado();
+
+            }
+
             $idMedico = $this->medicoRepository->registrar($datosMedico);
 
             return [
 
                 "exito" => true,
 
-                "mensaje" => "El medico se registro correctamente.",
+                "mensaje" => "El médico se registró correctamente.",
 
                 "idMedico" => $idMedico
 
@@ -77,13 +99,9 @@ class MedicoController {
 
         } catch (PDOException $error) {
 
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al registrar el medico."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "Ocurrió un error al registrar el médico.")
+            );
 
         }
 
@@ -100,13 +118,14 @@ class MedicoController {
 
         try {
 
-            $medicos = $this->medicoRepository->obtenerTodos();
-
-            return $medicos;
+            return $this->medicoRepository->obtenerTodos();
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar los médicos."
+            );
 
         }
 
@@ -121,15 +140,26 @@ class MedicoController {
 
     public function buscarMedicos($termino) {
 
+        $termino = is_scalar($termino) ? trim((string) $termino) : "";
+
+        $termino = mb_substr($termino, 0, self::LONGITUD_BUSQUEDA, "UTF-8");
+
+        if ($termino === "") {
+
+            return $this->obtenerMedicos();
+
+        }
+
         try {
 
-            $medicos = $this->medicoRepository->buscar($termino);
-
-            return $medicos;
+            return $this->medicoRepository->buscar($termino);
 
         } catch (PDOException $error) {
 
-            return [];
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al buscar médicos."
+            );
 
         }
 
@@ -140,12 +170,11 @@ class MedicoController {
      * ==========================================================
      * CONSULTAR UN MEDICO POR SU ID
      * ==========================================================
-     * Devuelve el arreglo del medico o null si no existe.
      */
 
     public function obtenerMedicoPorId($id) {
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
             return null;
 
@@ -159,7 +188,10 @@ class MedicoController {
 
         } catch (PDOException $error) {
 
-            return null;
+            throw ManejadorErroresBD::excepcionConsulta(
+                $error,
+                "Ocurrió un error al consultar el médico."
+            );
 
         }
 
@@ -180,12 +212,9 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El identificador del medico no es valido."
-            ];
+            return ValidadorCampos::error("El identificador del médico no es válido.");
 
         }
 
@@ -217,18 +246,19 @@ class MedicoController {
          */
 
         try {
-
-            /*
-             * Verificar que el medico exista. Se revisa antes porque
-             * UPDATE devuelve 0 filas tambien cuando no hubo cambios.
-             */
+            
 
             if ($this->medicoRepository->obtenerPorId($id) === false) {
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "El medico que intenta modificar no existe."
-                ];
+                return ValidadorCampos::error(
+                    "El médico que intenta modificar ya no existe. Es posible que haya sido eliminado."
+                );
+
+            }
+
+            if ($this->medicoRepository->existeDuplicado($datosMedico, $id)) {
+
+                return $this->respuestaDuplicado();
 
             }
 
@@ -238,7 +268,7 @@ class MedicoController {
 
                 "exito" => true,
 
-                "mensaje" => "El medico se modifico correctamente.",
+                "mensaje" => "El médico se modificó correctamente.",
 
                 "idMedico" => $id
 
@@ -246,13 +276,9 @@ class MedicoController {
 
         } catch (PDOException $error) {
 
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al modificar el medico."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "Ocurrió un error al modificar el médico.")
+            );
 
         }
 
@@ -263,9 +289,6 @@ class MedicoController {
      * ==========================================================
      * ELIMINAR MEDICO
      * ==========================================================
-     * Nota: por la llave foranea con ON DELETE CASCADE, al
-     * eliminar un medico tambien se eliminan sus pacientes y
-     * las citas de esos pacientes.
      */
 
     public function eliminarMedico($id) {
@@ -276,12 +299,9 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id <= 0) {
+        if (!ValidadorCampos::esId($id)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El identificador del medico no es valido."
-            ];
+            return ValidadorCampos::error("El identificador del médico no es válido.");
 
         }
 
@@ -300,10 +320,9 @@ class MedicoController {
 
             if ($filasEliminadas === 0) {
 
-                return [
-                    "exito" => false,
-                    "mensaje" => "El medico que intenta eliminar no existe."
-                ];
+                return ValidadorCampos::error(
+                    "El médico que intenta eliminar no existe o ya fue eliminado."
+                );
 
             }
 
@@ -311,7 +330,7 @@ class MedicoController {
 
                 "exito" => true,
 
-                "mensaje" => "El medico se elimino correctamente.",
+                "mensaje" => "El médico se eliminó correctamente, junto con sus pacientes y citas asociadas.",
 
                 "idMedico" => $id
 
@@ -319,13 +338,9 @@ class MedicoController {
 
         } catch (PDOException $error) {
 
-            return [
-
-                "exito" => false,
-
-                "mensaje" => "Ocurrio un error al eliminar el medico."
-
-            ];
+            return ValidadorCampos::error(
+                ManejadorErroresBD::mensaje($error, "Ocurrió un error al eliminar el médico.")
+            );
 
         }
 
@@ -334,12 +349,23 @@ class MedicoController {
 
     /*
      * ==========================================================
+     * RESPUESTA CUANDO EL MEDICO YA ESTA REGISTRADO
+     * ==========================================================
+     */
+
+    private function respuestaDuplicado() {
+
+        return ValidadorCampos::error(
+            "Ya existe un médico registrado con el mismo nombre completo y teléfono."
+        );
+
+    }
+
+
+    /*
+     * ==========================================================
      * VALIDAR DATOS DEL MEDICO
      * ==========================================================
-     * Reglas compartidas por el registro y la modificacion.
-     * Devuelve ["exito" => false, "mensaje" => ...] si hay un
-     * error, o ["exito" => true, "datos" => [...]] si todo es
-     * correcto.
      */
 
     private function validarDatosMedico($datos) {
@@ -352,10 +378,7 @@ class MedicoController {
 
         if (!is_array($datos)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "Los datos recibidos no son validos."
-            ];
+            return ValidadorCampos::error("Los datos recibidos no son válidos.");
 
         }
 
@@ -366,21 +389,41 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        $nombre = trim($datos["nombre"] ?? "");
+        $campos = [
 
-        $primerApellido = trim($datos["primerApellido"] ?? "");
+            "nombre" => "nombre",
 
-        $segundoApellido = trim($datos["segundoApellido"] ?? "");
+            "primerApellido" => "primer apellido",
 
-        $numeroDepartamento = $datos["numeroDepartamento"] ?? "";
+            "segundoApellido" => "segundo apellido",
 
-        $ciudad = trim($datos["ciudad"] ?? "");
+            "numeroDepartamento" => "número de departamento",
 
-        $calle = trim($datos["calle"] ?? "");
+            "ciudad" => "ciudad",
 
-        $numeroDomicilio = $datos["numeroDomicilio"] ?? "";
+            "calle" => "calle",
 
-        $telefono = trim($datos["telefono"] ?? "");
+            "numeroDomicilio" => "número de domicilio",
+
+            "telefono" => "teléfono"
+
+        ];
+
+        $valores = [];
+
+        foreach ($campos as $clave => $etiqueta) {
+
+            $valor = ValidadorCampos::texto($datos, $clave);
+
+            if ($valor === null) {
+
+                return ValidadorCampos::error("El campo $etiqueta no es válido.");
+
+            }
+
+            $valores[$clave] = $valor;
+
+        }
 
 
         /*
@@ -389,43 +432,52 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        if (
-            $nombre === "" ||
-            $primerApellido === "" ||
-            $segundoApellido === "" ||
-            $numeroDepartamento === "" ||
-            $ciudad === "" ||
-            $calle === "" ||
-            $numeroDomicilio === "" ||
-            $telefono === ""
-        ) {
+        $faltantes = [];
 
-            return [
-                "exito" => false,
-                "mensaje" => "Todos los campos son obligatorios."
-            ];
+        foreach ($campos as $clave => $etiqueta) {
+
+            if ($valores[$clave] === "") {
+
+                $faltantes[] = $etiqueta;
+
+            }
+
+        }
+
+        if (count($faltantes) > 0) {
+
+            return ValidadorCampos::error(
+                count($faltantes) === count($campos)
+                    ? "Todos los campos son obligatorios."
+                    : "Faltan campos obligatorios: " . implode(", ", $faltantes) . "."
+            );
 
         }
 
 
         /*
          * ------------------------------------------------------
-         * VALIDAR LONGITUD DE CAMPOS DE TEXTO
+         * VALIDAR NOMBRE Y APELLIDOS
          * ------------------------------------------------------
          */
 
-        if (
-            strlen($nombre) > 45 ||
-            strlen($primerApellido) > 45 ||
-            strlen($segundoApellido) > 45 ||
-            strlen($ciudad) > 45 ||
-            strlen($calle) > 45
-        ) {
+        foreach (["nombre", "primerApellido", "segundoApellido"] as $clave) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "Los campos de texto no deben superar los 45 caracteres."
-            ];
+            if (!ValidadorCampos::longitudValida($valores[$clave])) {
+
+                return ValidadorCampos::error(
+                    "El " . $campos[$clave] . " no debe superar los " . ValidadorCampos::LONGITUD_TEXTO . " caracteres."
+                );
+
+            }
+
+            if (!ValidadorCampos::esNombre($valores[$clave])) {
+
+                return ValidadorCampos::error(
+                    "El " . $campos[$clave] . " solo puede contener letras (con o sin acentos) y espacios."
+                );
+
+            }
 
         }
 
@@ -436,15 +488,53 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        if (
-            filter_var($numeroDepartamento, FILTER_VALIDATE_INT) === false ||
-            $numeroDepartamento <= 0
-        ) {
+        if (!ValidadorCampos::esEnteroEnRango(
+            $valores["numeroDepartamento"],
+            self::NUMERO_DEPARTAMENTO_MIN,
+            self::NUMERO_DEPARTAMENTO_MAX
+        )) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El numero de departamento debe ser un entero positivo."
-            ];
+            return ValidadorCampos::error(
+                "El número de departamento debe estar entre "
+                . self::NUMERO_DEPARTAMENTO_MIN . " y " . self::NUMERO_DEPARTAMENTO_MAX . "."
+            );
+
+        }
+
+
+        /*
+         * ------------------------------------------------------
+         * VALIDAR CIUDAD Y CALLE
+         * ------------------------------------------------------
+         */
+
+        if (!ValidadorCampos::longitudValida($valores["ciudad"])) {
+
+            return ValidadorCampos::error(
+                "La ciudad no debe superar los " . ValidadorCampos::LONGITUD_TEXTO . " caracteres."
+            );
+
+        }
+
+        if (!ValidadorCampos::esCiudad($valores["ciudad"])) {
+
+            return ValidadorCampos::error("La ciudad solo puede contener letras, espacios y puntos.");
+
+        }
+
+        if (!ValidadorCampos::longitudValida($valores["calle"])) {
+
+            return ValidadorCampos::error(
+                "La calle no debe superar los " . ValidadorCampos::LONGITUD_TEXTO . " caracteres."
+            );
+
+        }
+
+        if (!ValidadorCampos::esCalle($valores["calle"])) {
+
+            return ValidadorCampos::error(
+                "La calle debe contener letras y solo puede incluir números, espacios y los símbolos . , # -"
+            );
 
         }
 
@@ -455,15 +545,11 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        if (
-            filter_var($numeroDomicilio, FILTER_VALIDATE_INT) === false ||
-            $numeroDomicilio <= 0
-        ) {
+        if (!ValidadorCampos::esEnteroEnRango($valores["numeroDomicilio"], 1, self::NUMERO_DOMICILIO_MAX)) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El numero del domicilio debe ser un entero positivo."
-            ];
+            return ValidadorCampos::error(
+                "El número de domicilio debe ser un número entero entre 1 y " . self::NUMERO_DOMICILIO_MAX . "."
+            );
 
         }
 
@@ -474,12 +560,11 @@ class MedicoController {
          * ------------------------------------------------------
          */
 
-        if (!preg_match("/^[0-9]{10}$/", $telefono)) {
+        if (!ValidadorCampos::esTelefono($valores["telefono"])) {
 
-            return [
-                "exito" => false,
-                "mensaje" => "El telefono debe contener exactamente 10 digitos."
-            ];
+            return ValidadorCampos::error(
+                "El teléfono debe contener exactamente 10 dígitos, sin espacios ni guiones."
+            );
 
         }
 
@@ -496,21 +581,21 @@ class MedicoController {
 
             "datos" => [
 
-                "nombre" => $nombre,
+                "nombre" => $valores["nombre"],
 
-                "primerApellido" => $primerApellido,
+                "primerApellido" => $valores["primerApellido"],
 
-                "segundoApellido" => $segundoApellido,
+                "segundoApellido" => $valores["segundoApellido"],
 
-                "numeroDepartamento" => (int) $numeroDepartamento,
+                "numeroDepartamento" => (int) $valores["numeroDepartamento"],
 
-                "ciudad" => $ciudad,
+                "ciudad" => $valores["ciudad"],
 
-                "calle" => $calle,
+                "calle" => $valores["calle"],
 
-                "numeroDomicilio" => (int) $numeroDomicilio,
+                "numeroDomicilio" => (int) $valores["numeroDomicilio"],
 
-                "telefono" => $telefono
+                "telefono" => $valores["telefono"]
 
             ]
 

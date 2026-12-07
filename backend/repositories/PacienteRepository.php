@@ -5,7 +5,7 @@ require_once __DIR__ . "/../interfaces/PacienteRepositoryInterface.php";
 
 class PacienteRepository implements PacienteRepositoryInterface {
 
-    private $conexion;
+    private $conexion = null;
 
 
     /*
@@ -32,15 +32,22 @@ class PacienteRepository implements PacienteRepositoryInterface {
 
     /*
      * ==========================================================
-     * CONSTRUCTOR
+     * OBTENER LA CONEXION PDO (SINGLETON)
      * ==========================================================
      */
 
-    public function __construct() {
 
-        $conexionBD = ConexionBDWellmeadows::getInstancia();
+    
 
-        $this->conexion = $conexionBD->getConexion();
+    private function conexion() {
+
+        if ($this->conexion === null) {
+
+            $this->conexion = ConexionBDWellmeadows::getInstancia()->getConexion();
+
+        }
+
+        return $this->conexion;
 
     }
 
@@ -55,7 +62,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
 
         $sql = self::SELECT_BASE . " ORDER BY p.idPaciente ASC";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->execute();
 
@@ -74,7 +81,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
 
         $sql = self::SELECT_BASE . " WHERE p.idPaciente = :idPaciente";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":idPaciente", $id, PDO::PARAM_INT);
 
@@ -103,7 +110,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
                 OR CONCAT(m.nombre, ' ', m.primerApellido, ' ', m.segundoApellido) LIKE :nombreMedico
                 ORDER BY p.idPaciente ASC";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $parametro = "%" . $termino . "%";
 
@@ -132,6 +139,8 @@ class PacienteRepository implements PacienteRepositoryInterface {
      * ==========================================================
      * REGISTRAR UN PACIENTE
      * ==========================================================
+     * fechaRegistro no se envia: la base de datos asigna la
+     * fecha actual por defecto.
      */
 
     public function registrar($datos) {
@@ -156,13 +165,13 @@ class PacienteRepository implements PacienteRepositoryInterface {
                     :idMedico
                 )";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $this->vincularDatos($consulta, $datos);
 
         $consulta->execute();
 
-        return $this->conexion->lastInsertId();
+        return $this->conexion()->lastInsertId();
 
     }
 
@@ -171,6 +180,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
      * ==========================================================
      * ACTUALIZAR INFORMACION DE UN PACIENTE
      * ==========================================================
+     * fechaRegistro no se modifica.
      */
 
     public function actualizar($id, $datos) {
@@ -186,7 +196,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
                     idMedico = :idMedico
                 WHERE idPaciente = :idPaciente";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindValue(":idPaciente", $id, PDO::PARAM_INT);
 
@@ -209,7 +219,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
 
         $sql = "DELETE FROM Pacientes WHERE idPaciente = :idPaciente";
 
-        $consulta = $this->conexion->prepare($sql);
+        $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":idPaciente", $id, PDO::PARAM_INT);
 
@@ -224,6 +234,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
      * ==========================================================
      * VINCULAR LOS DATOS DEL PACIENTE A LA CONSULTA
      * ==========================================================
+     * Compartido por registrar() y actualizar().
      */
 
     private function vincularDatos($consulta, $datos) {
@@ -246,6 +257,49 @@ class PacienteRepository implements PacienteRepositoryInterface {
         }
 
         $consulta->bindValue(":idMedico", $datos["idMedico"], PDO::PARAM_INT);
+
+    }
+
+
+    /*
+     * ==========================================================
+     * VERIFICAR SI YA EXISTE UN PACIENTE CON EL MISMO NOMBRE
+     * COMPLETO Y FECHA DE NACIMIENTO
+     * ==========================================================
+     * $excluirId permite ignorar al propio paciente cuando se
+     * esta modificando.
+     */
+
+    public function existeDuplicado($datos, $excluirId = null) {
+
+        $sql = "SELECT COUNT(*) FROM Pacientes
+                WHERE nombre = :nombre
+                AND primerApellido = :primerApellido
+                AND segundoApellido = :segundoApellido
+                AND fechaNacimiento = :fechaNacimiento";
+
+        if ($excluirId !== null) {
+
+            $sql .= " AND idPaciente <> :excluirId";
+
+        }
+
+        $consulta = $this->conexion()->prepare($sql);
+
+        $consulta->bindValue(":nombre", $datos["nombre"]);
+        $consulta->bindValue(":primerApellido", $datos["primerApellido"]);
+        $consulta->bindValue(":segundoApellido", $datos["segundoApellido"]);
+        $consulta->bindValue(":fechaNacimiento", $datos["fechaNacimiento"]);
+
+        if ($excluirId !== null) {
+
+            $consulta->bindValue(":excluirId", $excluirId, PDO::PARAM_INT);
+
+        }
+
+        $consulta->execute();
+
+        return (int) $consulta->fetchColumn() > 0;
 
     }
 

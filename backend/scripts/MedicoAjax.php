@@ -1,8 +1,16 @@
 <?php
 
-ini_set("display_errors", 1);
+/*
+ * ==========================================================
+ * CONFIGURACION DE ERRORES
+ * ==========================================================
+ */
 
-ini_set("display_startup_errors", 1);
+ini_set("display_errors", 0);
+
+ini_set("display_startup_errors", 0);
+
+ini_set("log_errors", 1);
 
 error_reporting(E_ALL);
 
@@ -20,33 +28,15 @@ header("Content-Type: application/json; charset=UTF-8");
 
 /*
  * ==========================================================
- * CREAR CONTROLADOR
+ * FUNCION PARA RESPONDER Y TERMINAR
  * ==========================================================
  */
 
-$controlador = new MedicoController();
+function responderMedico($datos, $codigoHttp = 200) {
 
+    http_response_code($codigoHttp);
 
-/*
- * ==========================================================
- * IDENTIFICAR ACCION SOLICITADA
- * ==========================================================
- */
-
-$accion = $_POST["accion"] ?? $_GET["accion"] ?? "";
-
-
-/*
- * ==========================================================
- * CONSULTAR TODOS LOS MEDICOS
- * ==========================================================
- */
-
-if ($accion === "listar") {
-
-    $medicos = $controlador->obtenerMedicos();
-
-    echo json_encode($medicos);
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
     exit;
 
@@ -55,73 +45,155 @@ if ($accion === "listar") {
 
 /*
  * ==========================================================
- * BUSCAR MEDICOS
+ * FUNCION PARA RESPONDER UN ERROR
  * ==========================================================
  */
 
-if ($accion === "buscar") {
+function responderErrorMedico($mensaje, $codigoHttp) {
 
-    $termino = trim($_GET["termino"] ?? "");
-
-    $medicos = $controlador->buscarMedicos($termino);
-
-    echo json_encode($medicos);
-
-    exit;
+    responderMedico([
+        "exito" => false,
+        "error" => true,
+        "mensaje" => $mensaje
+    ], $codigoHttp);
 
 }
 
 
-/*
- * ==========================================================
- * ELIMINAR MEDICO
- * ==========================================================
- * Solo se acepta por POST porque modifica la base de datos.
- */
+try {
 
-if ($accion === "eliminar") {
+    /*
+     * ======================================================
+     * IDENTIFICAR METODO Y ACCION SOLICITADA
+     * ======================================================
+     */
 
-    if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    $metodo = $_SERVER["REQUEST_METHOD"] ?? "GET";
 
-        http_response_code(405);
+    $accion = $metodo === "POST"
+        ? ($_POST["accion"] ?? "")
+        : ($_GET["accion"] ?? "");
 
-        echo json_encode([
-            "exito" => false,
-            "mensaje" => "La eliminacion solo se permite por POST."
-        ]);
+    if (!is_string($accion) || $accion === "") {
 
-        exit;
+        responderErrorMedico("No se indicó la acción solicitada.", 400);
 
     }
 
-    $idMedico = $_POST["idMedico"] ?? "";
+    $accionesPermitidas = [
 
-    $resultado = $controlador->eliminarMedico($idMedico);
+        "listar" => "GET",
 
-    if ($resultado["exito"] === false) {
+        "buscar" => "GET",
 
-        http_response_code(400);
+        "eliminar" => "POST"
+
+    ];
+
+    if (!array_key_exists($accion, $accionesPermitidas)) {
+
+        responderErrorMedico("La acción solicitada no es válida.", 400);
 
     }
 
-    echo json_encode($resultado);
+    if ($metodo !== $accionesPermitidas[$accion]) {
 
-    exit;
+        header("Allow: " . $accionesPermitidas[$accion]);
+
+        responderErrorMedico(
+            "La acción \"$accion\" solo se permite por " . $accionesPermitidas[$accion] . ".",
+            405
+        );
+
+    }
+
+
+    /*
+     * ======================================================
+     * CREAR CONTROLADOR
+     * ======================================================
+     */
+
+    $controlador = new MedicoController();
+
+
+    /*
+     * ======================================================
+     * CONSULTAR TODOS LOS MEDICOS
+     * ======================================================
+     */
+
+    if ($accion === "listar") {
+
+        responderMedico($controlador->obtenerMedicos());
+
+    }
+
+
+    /*
+     * ======================================================
+     * BUSCAR MEDICOS
+     * ======================================================
+     */
+
+    if ($accion === "buscar") {
+
+        $termino = $_GET["termino"] ?? "";
+
+        if (!is_string($termino)) {
+
+            responderErrorMedico("El término de búsqueda no es válido.", 400);
+
+        }
+
+        responderMedico($controlador->buscarMedicos($termino));
+
+    }
+
+
+    /*
+     * ======================================================
+     * ELIMINAR MEDICO
+     * ======================================================
+     */
+
+    if ($accion === "eliminar") {
+
+        $id = $_POST["idMedico"] ?? "";
+
+        if ($id === "" || $id === null) {
+
+            responderErrorMedico("No se indicó el médico a eliminar.", 400);
+
+        }
+
+        $resultado = $controlador->eliminarMedico($id);
+
+        if ($resultado["exito"] === false) {
+
+     
+
+            $codigo = strpos($resultado["mensaje"], "no existe") !== false ? 404 : 400;
+
+            responderMedico($resultado, $codigo);
+
+        }
+
+        responderMedico($resultado);
+
+    }
+
+} catch (RuntimeException $error) {
+
+
+    responderErrorMedico($error->getMessage(), 500);
+
+} catch (Throwable $error) {
+
+    error_log("[WellmeadowsHospital] " . $error->getMessage());
+
+    responderErrorMedico("Ocurrió un error inesperado en el servidor. Intente de nuevo.", 500);
 
 }
-
-
-/*
- * ==========================================================
- * ACCION NO VALIDA
- * ==========================================================
- */
-
-http_response_code(400);
-
-echo json_encode([
-    "error" => true,
-    "mensaje" => "La acción solicitada no es válida."
-]);
 
 ?>

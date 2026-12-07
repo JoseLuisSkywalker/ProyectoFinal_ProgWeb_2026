@@ -12,7 +12,19 @@ require_once __DIR__ . "/../backend/controllers/CitaController.php";
 
 $controlador = new CitaController();
 
-$pacientes = $controlador->obtenerPacientesDisponibles();
+$errorSistema = null;
+
+try {
+
+    $pacientes = $controlador->obtenerPacientesDisponibles();
+
+} catch (RuntimeException $error) {
+
+    $pacientes = [];
+
+    $errorSistema = $error->getMessage();
+
+}
 
 $resultadoCambio = null;
 
@@ -21,15 +33,23 @@ $resultadoCambio = null;
  * ==========================================================
  * IDENTIFICAR LA CITA A MODIFICAR
  * ==========================================================
- * En GET llega por la URL (?id=) y en POST por el campo
- * oculto del formulario.
  */
 
 $numCita = $_SERVER["REQUEST_METHOD"] === "POST"
     ? ($_POST["num_cita"] ?? "")
     : ($_GET["id"] ?? "");
 
-$cita = $controlador->obtenerCitaPorId($numCita);
+try {
+
+    $cita = $controlador->obtenerCitaPorId($numCita);
+
+} catch (RuntimeException $error) {
+
+    $cita = null;
+
+    $errorSistema = $error->getMessage();
+
+}
 
 
 /*
@@ -87,15 +107,13 @@ if ($cita !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
  * ==========================================================
  * VALORES DEL FORMULARIO
  * ==========================================================
- * Si hubo un error se conservan los datos capturados;
- * si no, se precargan los datos actuales de la cita.
  */
 
 $valoresFormulario = [];
 
 if ($cita !== null) {
 
-    $valoresFormulario = $resultadoCambio !== null ? $_POST : [
+    $valoresFormulario = $resultadoCambio !== null ? array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST) : [
 
         "fecha_cita" => $cita["fechaCita"],
 
@@ -112,11 +130,11 @@ if ($cita !== null) {
  * ==========================================================
  * FECHA MINIMA PERMITIDA
  * ==========================================================
- * Hoy, salvo que la cita ya tenga una fecha pasada: en ese
- * caso se permite conservarla.
  */
 
 $fechaHoy = date("Y-m-d");
+
+$fechaMaxima = date("Y-m-d", strtotime("+" . CitaController::ANIOS_MAXIMOS_ADELANTE . " years"));
 
 $fechaMinima = $fechaHoy;
 
@@ -261,7 +279,29 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                 <div class="panel-formulario">
 
 
-                    <?php if ($cita === null): ?>
+                    <?php if ($errorSistema !== null): ?>
+
+                        <!-- ERROR DEL SISTEMA (POR EJEMPLO SIN CONEXION) -->
+
+                        <div class="alert alert-danger" role="alert">
+
+                            <strong>No se pudo cargar la información.</strong>
+
+                            <?php echo htmlspecialchars($errorSistema, ENT_QUOTES, "UTF-8"); ?>
+
+                        </div>
+
+                        <div class="acciones-formulario">
+
+                            <a href="vista_citas.php" class="boton-cancelar">
+
+                                Regresar a citas
+
+                            </a>
+
+                        </div>
+
+                    <?php elseif ($cita === null): ?>
 
                         <!-- CITA NO ENCONTRADA -->
 
@@ -300,7 +340,7 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                     <?php endif; ?>
 
 
-                    <form action="vista_citas_cambios.php" method="POST" id="formularioCita">
+                    <form action="vista_citas_cambios.php" method="POST" id="formularioCita" data-validar novalidate>
 
 
                         <!-- NÚMERO DE CITA (NO SE PUEDE MODIFICAR) -->
@@ -312,7 +352,17 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                         >
 
 
-                        <?php if (empty($pacientes)): ?>
+                        <?php if ($errorSistema !== null): ?>
+
+                            <div class="alert alert-danger" role="alert">
+
+                                <strong>No se pudo cargar la lista de pacientes.</strong>
+
+                                <?php echo htmlspecialchars($errorSistema, ENT_QUOTES, "UTF-8"); ?>
+
+                            </div>
+
+                        <?php elseif (empty($pacientes)): ?>
 
                             <div class="alert alert-warning" role="alert">
 
@@ -433,6 +483,8 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                                     type="date"
                                     id="fecha_cita"
                                     name="fecha_cita"
+                                    max="<?php echo $fechaMaxima; ?>"
+                                    data-fecha-original="<?php echo htmlspecialchars((string) $cita["fechaCita"], ENT_QUOTES, "UTF-8"); ?>"
                                     min="<?php echo $fechaMinima; ?>"
                                     value="<?php echo htmlspecialchars($valoresFormulario["fecha_cita"] ?? "", ENT_QUOTES, "UTF-8"); ?>"
                                     required
@@ -451,6 +503,9 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                                     type="time"
                                     id="hora_cita"
                                     name="hora_cita"
+                                    data-regla="hora-cita"
+                                    data-fecha="fecha_cita"
+                                    data-hora-original="<?php echo htmlspecialchars(substr((string) $cita["horaCita"], 0, 5), ENT_QUOTES, "UTF-8"); ?>"
                                     value="<?php echo htmlspecialchars(substr((string) ($valoresFormulario["hora_cita"] ?? ""), 0, 5), ENT_QUOTES, "UTF-8"); ?>"
                                     required
                                 >
@@ -516,8 +571,6 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
 /* ========================================
    FUNCIONALIDAD DEL SIDEBAR
 ======================================== */
-
-// Obtener elementos HTML
 
 const sidebar = document.querySelector(".sidebar");
 
@@ -648,8 +701,6 @@ if (selectPaciente !== null) {
 
     selectPaciente.addEventListener("change", actualizarMedicoAsignado);
 
-    // Al limpiar/restablecer el formulario, el select cambia
-    // despues del evento reset; por eso se espera un instante.
 
     selectPaciente.form.addEventListener("reset", function() {
 
@@ -663,6 +714,8 @@ if (selectPaciente !== null) {
 
 </script>
 
+
+<script src="assets/validaciones.js"></script>
 
 </body>
 
