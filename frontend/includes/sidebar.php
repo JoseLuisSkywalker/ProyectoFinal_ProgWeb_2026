@@ -85,7 +85,7 @@ $rutaActual = $_SERVER['PHP_SELF'];
 
     <!-- CITAS -->
 
-    <a href="/Wellmeadows_Hospital/views/citas/index.php"
+    <a href="../frontend/vista_citas.php"
        class="menu-opcion <?php echo (strpos($rutaActual, '/citas/') !== false) ? 'activo' : ''; ?>">
 
         <span class="icono">▣</span>
