@@ -1,0 +1,23 @@
+# ==========================================================
+# API: pasar el encabezado "Authorization: Bearer <token>" a PHP
+# (algunos servidores Apache lo quitan) y no listar archivos.
+# ==========================================================
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+# api_comun.php solo se incluye, no se abre directo.
+<Files "api_comun.php">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</Files>

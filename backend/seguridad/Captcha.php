@@ -69,13 +69,7 @@ class Captcha {
 
         self::iniciarSesion();
 
-        $codigo = "";
-
-        for ($i = 0; $i < self::LONGITUD; $i++) {
-
-            $codigo .= self::ALFABETO[random_int(0, strlen(self::ALFABETO) - 1)];
-
-        }
+        $codigo = self::generarCodigo();
 
         $_SESSION[self::CLAVE_SESION] = [
             "codigo" => $codigo,
@@ -84,15 +78,63 @@ class Captcha {
 
         header("Cache-Control: no-store, no-cache, must-revalidate");
 
+        $imagen = self::dibujar($codigo);
+
+        header("Content-Type: " . $imagen["tipo"]);
+
+        echo $imagen["contenido"];
+
+    }
+
+
+    /*
+     * ==========================================================
+     * GENERAR UN CODIGO ALEATORIO (USADO TAMBIEN POR LA API)
+     * ==========================================================
+     */
+
+    public static function generarCodigo(): string {
+
+        $codigo = "";
+
+        for ($i = 0; $i < self::LONGITUD; $i++) {
+
+            $codigo .= self::ALFABETO[random_int(0, strlen(self::ALFABETO) - 1)];
+
+        }
+
+        return $codigo;
+
+    }
+
+
+    /*
+     * ==========================================================
+     * DIBUJAR EL CODIGO Y REGRESAR LA IMAGEN EN MEMORIA
+     * ==========================================================
+     * Regresa ["tipo" => "image/png", "contenido" => bytes].
+     * La web la envía tal cual; la API la manda en Base64.
+     */
+
+    public static function dibujar(string $codigo): array {
+
+        ob_start();
+
         if (function_exists("imagecreatetruecolor")) {
 
             self::dibujarPng($codigo);
+
+            $tipo = "image/png";
 
         } else {
 
             self::dibujarSvg($codigo);
 
+            $tipo = "image/svg+xml";
+
         }
+
+        return ["tipo" => $tipo, "contenido" => (string) ob_get_clean()];
 
     }
 
@@ -198,8 +240,6 @@ class Captcha {
 
         }
 
-        header("Content-Type: image/png");
-
         imagepng($imagen);
 
     }
@@ -239,8 +279,6 @@ class Captcha {
         }
 
         $svg .= '</svg>';
-
-        header("Content-Type: image/svg+xml");
 
         echo $svg;
 

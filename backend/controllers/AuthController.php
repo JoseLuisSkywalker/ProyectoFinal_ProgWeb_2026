@@ -128,6 +128,8 @@ class AuthController {
          * ------------------------------------------------------
          */
 
+        // Todos los roles: el token vence tras 15 minutos sin actividad.
+        // Cada petición lo renueva (ver Autenticacion::usuarioActual).
         $duracion = ConfigSeguridad::INACTIVIDAD_SEGUNDOS;
 
         $token = TokenJWT::generar([
@@ -153,6 +155,8 @@ class AuthController {
      * ==========================================================
      * ENTRAR COMO INVITADO (PACIENTES)
      * ==========================================================
+     * No consulta ni guarda nada en la BD: solo genera un token
+     * con rol "invitado" que vence tras 15 minutos sin actividad.
      */
 
     public function iniciarSesionInvitado() {
@@ -176,6 +180,8 @@ class AuthController {
      * ==========================================================
      * REGISTRAR CUENTA DE MEDICO (SIGN UP)
      * ==========================================================
+     * El usuario es el idMedico y la contraseña la elige el
+     * propio médico.
      */
 
     public function registrarMedico($idMedico, $password, $confirmacion) {
@@ -239,6 +245,10 @@ class AuthController {
          * ------------------------------------------------------
          * CREAR LA CUENTA
          * ------------------------------------------------------
+         * No se pregunta antes "¿ya existe?": se intenta insertar
+         * y la restricción UNIQUE de la BD decide. Así, aunque
+         * lleguen dos registros al mismo tiempo, solo uno gana
+         * (solución a RACE CONDITION).
          */
 
         try {

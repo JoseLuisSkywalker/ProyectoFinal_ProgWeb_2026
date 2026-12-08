@@ -5,6 +5,8 @@ require_once __DIR__ . "/../repositories/PacienteRepository.php";
 require_once __DIR__ . "/../repositories/CitaRepository.php";
 require_once __DIR__ . "/../repositories/UsuarioRepository.php";
 require_once __DIR__ . "/../repositories/DashboardRepository.php";
+require_once __DIR__ . "/../repositories/CaptchaRepository.php";
+require_once __DIR__ . "/../repositories/IntentoCitaRepository.php";
 
 class RepositoryFactory {
 
@@ -69,6 +71,34 @@ class RepositoryFactory {
     public static function crearDashboardRepository() {
 
         return new DashboardRepository();
+
+    }
+
+
+
+    /*
+     * ==========================================================
+     * CREAR REPOSITORIO DE CAPTCHAS USADOS (API ANDROID)
+     * ==========================================================
+     */
+
+    public static function crearCaptchaRepository() {
+
+        return new CaptchaRepository();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * CREAR REPOSITORIO DE INTENTOS DE CONSULTA DE CITA
+     * (API ANDROID)
+     * ==========================================================
+     */
+
+    public static function crearIntentoCitaRepository() {
+
+        return new IntentoCitaRepository();
 
     }
 

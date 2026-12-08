@@ -10,6 +10,26 @@ require_once __DIR__ . "/Captcha.php";
  * ==========================================================
  * AUTENTICACION Y AUTORIZACION POR ROL
  * ==========================================================
+ * Es el "guardián" que se coloca al inicio de cada vista y de
+ * cada script Ajax:
+ *
+ *   Vista: $usuarioActual = Autenticacion::requerirVista(["admin"]);
+ *   Ajax:  $usuarioActual = Autenticacion::requerirApi(["admin", "medico"]);
+ *
+ * Pasos:
+ *   1. Lee el JWT de la cookie HttpOnly y verifica la firma y
+ *      la expiración.
+ *   2. Consulta al usuario en la BD y compara versionToken. Si
+ *      cerró sesión, la versión cambió y el token ya no sirve.
+ *   3. Revisa que su rol esté entre los permitidos.
+ *   4. CIERRE POR INACTIVIDAD: en cada petición válida emite un
+ *      token nuevo que vence en 15 minutos. Si el usuario no hace
+ *      nada durante 15 minutos, el token vence y debe volver a
+ *      iniciar sesión. Además, ninguna sesión dura más de 2 horas
+ *      en total, aunque haya actividad.
+ *
+ * El rol se toma de la BD (no del token), así que no se puede
+ * falsificar ni queda desactualizado.
  */
 
 class Autenticacion {
@@ -41,14 +61,15 @@ class Autenticacion {
 
         }
 
-       
+        // Duración máxima total de la sesión (aunque haya actividad).
         if (time() - (int) ($carga["ini"] ?? 0) > ConfigSeguridad::JWT_DURACION_SEGUNDOS) {
 
             return null;
 
         }
 
-   
+        // INVITADO (PACIENTES): no existe en la BD, solo en el token.
+        // Su token dura poco y solo le da acceso al dashboard.
         if (($carga["rol"] ?? "") === "invitado") {
 
             self::$usuarioEnCache = [
@@ -96,14 +117,17 @@ class Autenticacion {
      * ==========================================================
      * PROTEGER UNA VISTA (PAGINA PHP)
      * ==========================================================
-     * 
+     * Sin sesión  -> regresa al login.
+     * Sin permiso -> regresa al dashboard con aviso.
+     * También inicia la sesión de PHP (mensajes toast).
      */
 
     public static function requerirVista(array $rolesPermitidos): array {
 
         Captcha::iniciarSesion();
 
-        
+        // Las páginas protegidas no se guardan en caché: al cerrar
+        // sesión, el botón "Atrás" no vuelve a mostrarlas.
         header("Cache-Control: no-store, no-cache, must-revalidate");
 
         header("X-Frame-Options: DENY");
@@ -179,6 +203,8 @@ class Autenticacion {
      * ==========================================================
      * CERRAR SESION
      * ==========================================================
+     * Sube versionToken en la BD: el JWT anterior queda inválido
+     * aunque alguien lo haya copiado antes de cerrar sesión.
      */
 
     public static function cerrarSesion(): void {
@@ -210,7 +236,10 @@ class Autenticacion {
      * ==========================================================
      */
 
-  
+    /*
+     * Emite un token nuevo con los mismos datos y 15 minutos más
+     * de vida (conserva "ini", el inicio de la sesión).
+     */
     private static function renovarToken(array $carga): void {
 
         if (headers_sent()) {
