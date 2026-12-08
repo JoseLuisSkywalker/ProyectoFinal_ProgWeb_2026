@@ -1,5 +1,15 @@
 <?php
-session_start();
+/*
+ * ==========================================================
+ * PROTEGER LA VISTA (SESION + ROL)
+ * ==========================================================
+ * También inicia la sesión de PHP para los mensajes toast.
+ */
+
+require_once __DIR__ . "/../backend/seguridad/Autenticacion.php";
+
+$usuarioActual = Autenticacion::requerirVista(["admin", "medico"]);
+
 
 require_once __DIR__ . "/../backend/controllers/CitaController.php";
 
@@ -175,23 +185,7 @@ $fechaMinima = $fechaHoy;
 
                 <!-- USUARIO ACTUAL -->
 
-                <div class="usuario">
-
-                    <div class="usuario-avatar">
-
-                        A
-
-                    </div>
-
-                    <div>
-
-                        <strong>Administrador</strong>
-
-                        <span>Administrador del sistema</span>
-
-                    </div>
-
-                </div>
+                <?php include 'includes/usuario_actual.php'; ?>
 
             </header>
 

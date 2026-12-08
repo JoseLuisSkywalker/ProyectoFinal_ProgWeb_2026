@@ -1,0 +1,344 @@
+/* ==========================================================
+   LOGIN / LANDING PAGE - WELLMEADOWS HOSPITAL
+   Usa la misma paleta que estilos.css (#173c35 / #276b5c)
+========================================================== */
+
+.login-body {
+
+    min-height: 100vh;
+
+    margin: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 24px;
+
+    font-family: Arial, Helvetica, sans-serif;
+
+    background: linear-gradient(135deg, #173c35 0%, #276b5c 100%);
+
+}
+
+
+.login-contenedor {
+
+    width: 100%;
+
+    max-width: 920px;
+
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    background-color: #ffffff;
+
+    border-radius: 14px;
+
+    overflow: hidden;
+
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+
+}
+
+
+/* PANEL DE BIENVENIDA */
+
+.login-presentacion {
+
+    padding: 48px 40px;
+
+    background-color: #173c35;
+
+    color: #ffffff;
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: center;
+
+}
+
+.login-logo {
+
+    width: 96px;
+
+    height: 96px;
+
+    object-fit: contain;
+
+    background-color: #ffffff;
+
+    border-radius: 50%;
+
+    padding: 10px;
+
+    margin-bottom: 24px;
+
+}
+
+.login-presentacion h1 {
+
+    font-size: 1.9rem;
+
+    font-weight: bold;
+
+    margin-bottom: 10px;
+
+}
+
+.login-presentacion p {
+
+    color: rgba(255, 255, 255, 0.8);
+
+    margin-bottom: 24px;
+
+}
+
+.login-beneficios {
+
+    list-style: none;
+
+    padding: 0;
+
+    margin: 0;
+
+}
+
+.login-beneficios li {
+
+    padding: 8px 0;
+
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+
+    color: rgba(255, 255, 255, 0.85);
+
+}
+
+.login-beneficios li::before {
+
+    content: "✓ ";
+
+    color: #7fd1b9;
+
+    font-weight: bold;
+
+}
+
+
+/* FORMULARIO */
+
+.login-panel {
+
+    padding: 48px 40px;
+
+}
+
+.login-panel h2 {
+
+    color: #173c35;
+
+    font-weight: bold;
+
+    margin-bottom: 6px;
+
+}
+
+.login-subtitulo {
+
+    color: #6c757d;
+
+    margin-bottom: 24px;
+
+}
+
+.login-panel .form-control:focus {
+
+    border-color: #276b5c;
+
+    box-shadow: 0 0 0 0.2rem rgba(39, 107, 92, 0.25);
+
+}
+
+.login-boton {
+
+    width: 100%;
+
+    padding: 12px 18px;
+
+    margin-top: 8px;
+
+    background-color: #276b5c;
+
+    color: #ffffff;
+
+    border: none;
+
+    border-radius: 6px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+}
+
+.login-boton:hover {
+
+    background-color: #173c35;
+
+}
+
+.login-boton:disabled {
+
+    opacity: 0.7;
+
+    cursor: wait;
+
+}
+
+.login-registro {
+
+    margin-top: 20px;
+
+    font-size: 0.9rem;
+
+    text-align: center;
+
+}
+
+
+/* CAPTCHA */
+
+.captcha-contenedor {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+}
+
+.captcha-imagen {
+
+    border: 1px solid #cfe0da;
+
+    border-radius: 6px;
+
+    user-select: none;
+
+}
+
+.captcha-campo {
+
+    text-transform: uppercase;
+
+    letter-spacing: 4px;
+
+}
+
+
+/* AYUDA DEL FORMULARIO DE REGISTRO */
+
+.login-ayuda {
+
+    font-size: 0.82rem;
+
+    color: #6c757d;
+
+}
+
+
+/* ACCESO DE INVITADOS (PACIENTES) */
+
+.login-separador {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+    margin: 18px 0 12px;
+
+    color: #9aa5a1;
+
+    font-size: 0.85rem;
+
+}
+
+.login-separador::before,
+.login-separador::after {
+
+    content: "";
+
+    flex: 1;
+
+    border-top: 1px solid #dde7e3;
+
+}
+
+.login-boton-invitado {
+
+    width: 100%;
+
+    padding: 11px 18px;
+
+    background-color: #ffffff;
+
+    color: #276b5c;
+
+    border: 2px solid #276b5c;
+
+    border-radius: 6px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+}
+
+.login-boton-invitado:hover {
+
+    background-color: #eef5f2;
+
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .login-contenedor {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .login-presentacion {
+
+        padding: 32px 28px;
+
+        align-items: center;
+
+        text-align: center;
+
+    }
+
+    .login-beneficios {
+
+        display: none;
+
+    }
+
+    .login-panel {
+
+        padding: 32px 28px;
+
+    }
+
+}

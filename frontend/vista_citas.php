@@ -1,6 +1,16 @@
 <?php
 
-session_start();
+/*
+ * ==========================================================
+ * PROTEGER LA VISTA (SESION + ROL)
+ * ==========================================================
+ * También inicia la sesión de PHP para los mensajes toast.
+ */
+
+require_once __DIR__ . "/../backend/seguridad/Autenticacion.php";
+
+$usuarioActual = Autenticacion::requerirVista(["admin", "medico"]);
+
 
 
 /*
@@ -187,23 +197,10 @@ if ($toast !== null) {
 
                 <!-- USUARIO ACTUAL -->
 
-                <div class="usuario">
+                <?php include 'includes/usuario_actual.php'; ?>
 
-                    <div class="usuario-avatar">
 
-                        A
-
-                    </div>
-
-                    <div>
-
-                        <strong>Administrador</strong>
-
-                        <span>Administrador del sistema</span>
-
-                    </div>
-
-                </div>
+            
 
 
             </header>

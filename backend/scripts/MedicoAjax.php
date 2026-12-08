@@ -15,6 +15,7 @@ ini_set("log_errors", 1);
 error_reporting(E_ALL);
 
 require_once __DIR__ . "/../controllers/MedicoController.php";
+require_once __DIR__ . "/../seguridad/Autenticacion.php";
 
 
 /*
@@ -113,6 +114,16 @@ try {
      * CREAR CONTROLADOR
      * ======================================================
      */
+
+    /*
+     * ======================================================
+     * VERIFICAR SESION Y ROL
+     * ======================================================
+     * listar / buscar -> admin y medico (solo consulta)
+     * eliminar        -> solo admin
+     */
+
+    Autenticacion::requerirApi($accion === "eliminar" ? ["admin"] : ["admin", "medico"]);
 
     $controlador = new MedicoController();
 

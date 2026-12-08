@@ -1,6 +1,16 @@
 <?php
 
-session_start();
+/*
+ * ==========================================================
+ * PROTEGER LA VISTA (SESION + ROL)
+ * ==========================================================
+ * También inicia la sesión de PHP para los mensajes toast.
+ */
+
+require_once __DIR__ . "/../backend/seguridad/Autenticacion.php";
+
+$usuarioActual = Autenticacion::requerirVista(["admin", "medico"]);
+
 
 
 /*
@@ -70,7 +80,22 @@ if ($toast !== null) {
 
 </head>
 
-<body>
+<body class="<?php echo $usuarioActual["rol"] === "medico" ? "rol-medico" : ""; ?>">
+
+    <?php if ($usuarioActual["rol"] === "medico"): ?>
+
+        <!-- El médico solo consulta médicos: se ocultan agregar, modificar y eliminar.
+             (El servidor también lo bloquea en las vistas y en el Ajax.) -->
+
+        <style>
+            .rol-medico .boton-agregar,
+            .rol-medico .celda-acciones,
+            .rol-medico th.columna-acciones {
+                display: none;
+            }
+        </style>
+
+    <?php endif; ?>
 
     <!-- ========================================
          CONTENEDOR PRINCIPAL
@@ -188,23 +213,7 @@ if ($toast !== null) {
 
                 <!-- USUARIO ACTUAL -->
 
-                <div class="usuario">
-
-                    <div class="usuario-avatar">
-
-                        A
-
-                    </div>
-
-                    <div>
-
-                        <strong>Administrador</strong>
-
-                        <span>Administrador del sistema</span>
-
-                    </div>
-
-                </div>
+                <?php include 'includes/usuario_actual.php'; ?>
 
 
             </header>
@@ -320,7 +329,7 @@ if ($toast !== null) {
 
                                     <th>Teléfono</th>
 
-                                    <th>Acciones</th>
+                                    <th class="columna-acciones">Acciones</th>
 
                                 </tr>
 

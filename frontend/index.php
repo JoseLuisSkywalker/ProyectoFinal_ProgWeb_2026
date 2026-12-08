@@ -1,3 +1,34 @@
+<?php
+
+/*
+ * ==========================================================
+ * LANDING PAGE / LOGIN
+ * ==========================================================
+ * Si ya hay un token válido, se envía directo al dashboard.
+ */
+
+require_once __DIR__ . "/../backend/seguridad/Autenticacion.php";
+
+try {
+
+    if (Autenticacion::usuarioActual() !== null) {
+
+        header("Location: dashboard.php");
+
+        exit;
+
+    }
+
+} catch (Throwable $error) {
+
+    // Falta configurar JWT_SECRETO o falla la BD: se muestra el login
+    // y el servidor responderá con el error al intentar entrar.
+
+}
+
+header("X-Frame-Options: DENY");
+
+?>
 <!DOCTYPE html>
 <html lang="es">
 
@@ -11,468 +42,347 @@
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
         crossorigin="anonymous">
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-        crossorigin="anonymous">
-    </script>
+    <link rel="stylesheet" href="assets/login.css">
 
-    <title>Wellmeadows Hospital | Inicio</title>
-
-    <link rel="stylesheet" href="assets/estilos.css">
+    <title>Wellmeadows Hospital | Iniciar sesión</title>
 
 </head>
 
 
-<body>
+<body class="login-body">
 
-    <!-- ========================================
-         CONTENEDOR PRINCIPAL
-    ========================================= -->
-
-    <div class="contenedor-principal">
+    <main class="login-contenedor">
 
 
         <!-- ========================================
-             MENÚ LATERAL
+             PANEL DE BIENVENIDA
         ========================================= -->
-        
-        <?php include 'includes/sidebar.php'; ?>
+
+        <section class="login-presentacion">
+
+            <img src="assets/img/logo.png"
+                 alt="Logotipo Wellmeadows Hospital"
+                 class="login-logo">
+
+            <h1>Wellmeadows Hospital</h1>
+
+            <p>Sistema de gestión de médicos, pacientes y citas.</p>
+
+            <ul class="login-beneficios">
+
+                <li>Acceso por roles: administrador y médicos</li>
+
+                <li>Sesión protegida con token</li>
+
+            </ul>
+
+        </section>
 
 
         <!-- ========================================
-             FONDO OSCURO DEL SIDEBAR
+             FORMULARIO DE INICIO DE SESION
         ========================================= -->
 
-        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <section class="login-panel">
 
+            <h2>Iniciar sesión</h2>
 
+            <p class="login-subtitulo">
+                Médicos: su usuario es su <strong>ID de médico</strong>.
+            </p>
 
-        <!-- ========================================
-             CONTENIDO PRINCIPAL
-        ========================================= -->
+            <?php if (($_GET["sesion"] ?? "") === "expirada"): ?>
 
-        <main class="contenido">
+                <div class="alert alert-warning" role="alert">
+                    Su sesión se cerró por inactividad. Inicie sesión de nuevo.
+                </div>
 
+            <?php endif; ?>
 
-            <!-- ========================================
-                 ENCABEZADO SUPERIOR
-            ========================================= -->
+            <?php if (($_GET["registro"] ?? "") === "ok"): ?>
 
-            <header class="header">
+                <div class="alert alert-success" role="alert">
+                    Cuenta creada. Ya puede iniciar sesión con su ID de médico.
+                </div>
 
+            <?php endif; ?>
 
-                <!-- BOTÓN PARA ABRIR SIDEBAR -->
+            <div class="alert alert-danger d-none" id="loginMensaje" role="alert"></div>
 
-                <button type="button"
-                        class="boton-menu"
-                        id="botonMenu"
-                        aria-label="Abrir menú de navegación"
-                        aria-controls="sidebar"
-                        aria-expanded="false">
+            <form id="formularioLogin" novalidate autocomplete="on">
 
-                    ☰
+                <div class="mb-3">
+
+                    <label for="usuario" class="form-label">Usuario</label>
+
+                    <input type="text"
+                           class="form-control"
+                           id="usuario"
+                           name="usuario"
+                           maxlength="45"
+                           autocomplete="username"
+                           placeholder="admin o ID de médico"
+                           required>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label for="password" class="form-label">Contraseña</label>
+
+                    <div class="input-group">
+
+                        <input type="password"
+                               class="form-control"
+                               id="password"
+                               name="password"
+                               maxlength="72"
+                               autocomplete="current-password"
+                               required>
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                id="botonVerPassword"
+                                aria-label="Mostrar contraseña">
+
+                            👁
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- CAPTCHA -->
+
+                <div class="mb-3">
+
+                    <label for="captcha" class="form-label">Código de verificación</label>
+
+                    <div class="captcha-contenedor">
+
+                        <img src="../backend/scripts/CaptchaImagen.php"
+                             alt="Código de verificación"
+                             class="captcha-imagen"
+                             id="captchaImagen"
+                             width="170"
+                             height="56">
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                id="botonNuevoCaptcha"
+                                aria-label="Cambiar código">↻</button>
+
+                    </div>
+
+                    <input type="text"
+                           class="form-control mt-2 captcha-campo"
+                           id="captcha"
+                           name="captcha"
+                           maxlength="5"
+                           autocomplete="off"
+                           placeholder="Escriba los 5 caracteres"
+                           required>
+
+                </div>
+
+                <button type="submit" class="login-boton" id="botonEntrar">
+
+                    Entrar
 
                 </button>
 
+            </form>
 
-                <!-- INFORMACIÓN DEL DASHBOARD -->
+            <!-- ACCESO PARA PACIENTES -->
 
-                <div>
+            <div class="login-separador"><span>o</span></div>
 
-                    <h1>Dashboard</h1>
+            <button type="button" class="login-boton-invitado" id="botonInvitado">
+                Soy paciente · Entrar como invitado
+            </button>
 
-                    <p>Panel de administración hospitalaria</p>
+            <p class="login-registro">
+                ¿Es médico y aún no tiene cuenta?
+                <a href="registro.php">Regístrese aquí</a>
+            </p>
 
-                </div>
+        </section>
 
+    </main>
 
-                <!-- USUARIO ACTUAL -->
-
-                <div class="usuario">
-
-                    <div class="usuario-avatar">
-
-                        A
-
-                    </div>
-
-                    <div>
-
-                        <strong>Administrador</strong>
-
-                        <span>Administrador del sistema</span>
-
-                    </div>
-
-                </div>
-
-
-            </header>
-
-
-
-            <!-- ========================================
-                 DASHBOARD
-            ========================================= -->
-
-            <section class="contenido-vista">
-
-
-                <!-- BIENVENIDA -->
-
-                <div class="bienvenida">
-
-                    <h2>Bienvenido a Wellmeadows Hospital</h2>
-
-                    <p>
-
-                        Plataforma de gestión hospitalaria diseñada para
-                        administrar la información del personal médico,
-                        los pacientes y las citas de manera centralizada.
-                        Selecciona uno de los módulos para comenzar.
-
-                    </p>
-
-                </div>
-
-
-
-                <!-- ========================================
-                     RESUMEN DE INFORMACIÓN
-                ========================================= -->
-
-                <h3 class="titulo-dashboard">
-
-                    Dashboard de información
-
-                </h3>
-
-
-                <div class="estadisticas">
-
-
-                    <!-- MÉDICOS -->
-
-                    <div class="tarjeta">
-
-                        <div class="tarjeta-icono">
-
-                            ⚕
-
-                        </div>
-
-                        <div>
-
-                            <span>Médicos registrados</span>
-
-                            <h2>--</h2>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- PACIENTES -->
-
-                    <div class="tarjeta">
-
-                        <div class="tarjeta-icono">
-
-                            ♙
-
-                        </div>
-
-                        <div>
-
-                            <span>Pacientes registrados</span>
-
-                            <h2>--</h2>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- CITAS -->
-
-                    <div class="tarjeta">
-
-                        <div class="tarjeta-icono">
-
-                            ▣
-
-                        </div>
-
-                        <div>
-
-                            <span>Citas registradas</span>
-
-                            <h2>--</h2>
-
-                        </div>
-
-                    </div>
-
-
-                </div>
-
-
-
-                <!-- ========================================
-                     HERRAMIENTAS ADMINISTRATIVAS
-                ========================================= -->
-
-                <h3 class="titulo-dashboard">
-
-                    Herramientas administrativas
-
-                </h3>
-
-
-                <div class="herramientas-dashboard">
-
-
-                    <!-- GENERAR GRÁFICA -->
-
-                    <div class="herramienta">
-
-                        <div class="herramienta-icono">
-
-                            📊
-
-                        </div>
-
-                        <div class="herramienta-informacion">
-
-                            <h4>Generar gráfica de médicos</h4>
-
-                            <p>
-
-                                Consultar estadísticas y visualizar información
-                                mediante representaciones gráficas de los médicos
-                                más cotizados.
-
-                            </p>
-
-                            <button type="button" class="btn btn-primary">
-
-                                Generar gráfica
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- GENERAR REPORTE PDF -->
-
-                    <div class="herramienta">
-
-                        <div class="herramienta-icono">
-
-                            📄
-
-                        </div>
-
-                        <div class="herramienta-informacion">
-
-                            <h4>Generar reporte PDF de pacientes con su información</h4>
-
-                            <p>
-
-                                Generar documentos PDF con información
-                                relevante del sistema hospitalario.
-
-                            </p>
-
-                            <button type="button" class="btn btn-primary">
-
-                                Generar reporte
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- CALENDARIO DE CITAS -->
-
-                    <div class="herramienta">
-
-                        <div class="herramienta-icono">
-
-                            📅
-
-                        </div>
-
-                        <div class="herramienta-informacion">
-
-                            <h4>Calendario de Citas</h4>
-
-                            <p>
-
-                                Consultar información mediante una vista
-                                personalizada de la base de datos para
-                                ver disponibilidad de citas y horarios de médicos.
-
-                            </p>
-
-                            <button type="button" class="btn btn-primary">
-
-                                Consultar vista
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- CONSULTA RÁPIDA -->
-
-                    <div class="herramienta">
-
-                        <div class="herramienta-icono">
-
-                            🕒
-
-                        </div>
-
-                        <div class="herramienta-informacion">
-
-                            <h4>Consulta rápida</h4>
-
-                            <p>
-
-                                Consultar información mediante una vista
-                                personalizada de la base de datos.
-
-                            </p>
-
-                            <button type="button" class="btn btn-primary">
-
-                                Consultar vista
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-
-                </div>
-
-
-            </section>
-
-
-        </main>
-
-
-    </div>
-
-
-
-    <!-- ========================================
-         JAVASCRIPT
-         CONTROL DEL SIDEBAR RESPONSIVE
-    ========================================= -->
 
     <script>
 
-        // ELEMENTOS DEL SIDEBAR
-
-        const sidebar = document.getElementById("sidebar");
-
-        const botonMenu = document.getElementById("botonMenu");
-
-        const sidebarOverlay = document.getElementById("sidebarOverlay");
+        const formulario = document.getElementById("formularioLogin");
+        const mensaje = document.getElementById("loginMensaje");
+        const botonEntrar = document.getElementById("botonEntrar");
+        const campoPassword = document.getElementById("password");
 
 
-        // ABRIR SIDEBAR
+        /*
+         * ==========================================================
+         * MOSTRAR / OCULTAR CONTRASEÑA
+         * ==========================================================
+         */
 
-        botonMenu.addEventListener("click", function() {
+        document.getElementById("botonVerPassword").addEventListener("click", () => {
 
-            sidebar.classList.add("abierto");
-
-            sidebarOverlay.classList.add("activo");
-
-            botonMenu.setAttribute("aria-expanded", "true");
+            campoPassword.type = campoPassword.type === "password" ? "text" : "password";
 
         });
 
 
-        // CERRAR SIDEBAR
+        // CAPTCHA: pedir una imagen nueva (el código es de un solo uso).
+        const captchaImagen = document.getElementById("captchaImagen");
 
-        function cerrarSidebar() {
+        function nuevoCaptcha() {
+            captchaImagen.src = "../backend/scripts/CaptchaImagen.php?t=" + Date.now();
+            formulario.captcha.value = "";
+        }
 
-            sidebar.classList.remove("abierto");
+        document.getElementById("botonNuevoCaptcha").addEventListener("click", nuevoCaptcha);
 
-            sidebarOverlay.classList.remove("activo");
+        function mostrarError(texto) {
 
-            botonMenu.setAttribute("aria-expanded", "false");
+            mensaje.textContent = texto;   // textContent evita inyectar HTML
+
+            mensaje.classList.remove("d-none");
 
         }
 
 
-        // CERRAR AL PRESIONAR EL FONDO OSCURO
+        /*
+         * ==========================================================
+         * ENTRAR COMO INVITADO (PACIENTES)
+         * ==========================================================
+         */
 
-        sidebarOverlay.addEventListener("click", function() {
+        document.getElementById("botonInvitado").addEventListener("click", async () => {
 
-            cerrarSidebar();
+            const datos = new FormData();
 
-        });
+            datos.append("accion", "invitado");
 
+            try {
 
-        // CERRAR AL SELECCIONAR UNA OPCIÓN
+                const respuesta = await fetch("../backend/scripts/AuthAjax.php", {
+                    method: "POST",
+                    body: datos,
+                    credentials: "same-origin"
+                });
 
-        const opcionesMenu = sidebar.querySelectorAll(".menu-opcion");
+                const resultado = await respuesta.json();
 
-        opcionesMenu.forEach(function(opcion) {
+                if (resultado.exito) {
 
-            opcion.addEventListener("click", function() {
+                    window.location.href = resultado.redireccion;
 
-                cerrarSidebar();
+                    return;
 
-            });
+                }
 
-        });
+                mostrarError(resultado.mensaje || "No se pudo entrar como invitado.");
 
+            } catch (error) {
 
-        // CERRAR AL REGRESAR A ESCRITORIO
-
-        window.addEventListener("resize", function() {
-
-            if (window.innerWidth > 768) {
-
-                cerrarSidebar();
+                mostrarError("No se pudo conectar con el servidor.");
 
             }
 
         });
 
 
-        // CERRAR AL PRESIONAR ESCAPE
+        /*
+         * ==========================================================
+         * ENVIAR LOGIN
+         * ==========================================================
+         */
 
-        document.addEventListener("keydown", function(event) {
+        formulario.addEventListener("submit", async (evento) => {
 
-            if (event.key === "Escape") {
+            evento.preventDefault();
 
-                cerrarSidebar();
+            mensaje.classList.add("d-none");
+
+            const usuario = formulario.usuario.value.trim();
+
+            const password = formulario.password.value;
+
+            if (usuario === "" || password === "") {
+
+                mostrarError("Ingrese su usuario y contraseña.");
+
+                return;
+
+            }
+
+            if (formulario.captcha.value.trim().length !== 5) {
+
+                mostrarError("Escriba el código de verificación de 5 caracteres.");
+
+                return;
+
+            }
+
+            if (!/^(admin|[1-9][0-9]{0,9})$/.test(usuario)) {
+
+                mostrarError("El usuario debe ser \"admin\" o su ID de médico (solo números).");
+
+                return;
+
+            }
+
+            const datos = new FormData(formulario);
+
+            datos.append("accion", "login");
+
+            // Evita doble envío (doble clic).
+            botonEntrar.disabled = true;
+
+            botonEntrar.textContent = "Verificando...";
+
+            try {
+
+                const respuesta = await fetch("../backend/scripts/AuthAjax.php", {
+                    method: "POST",
+                    body: datos,
+                    credentials: "same-origin"
+                });
+
+                const resultado = await respuesta.json();
+
+                if (resultado.exito) {
+
+                    window.location.href = resultado.redireccion;
+
+                    return;
+
+                }
+
+                mostrarError(resultado.mensaje || "No se pudo iniciar sesión.");
+
+                formulario.password.value = "";
+
+                nuevoCaptcha();
+
+            } catch (error) {
+
+                mostrarError("No se pudo conectar con el servidor.");
+
+                nuevoCaptcha();
+
+            } finally {
+
+                botonEntrar.disabled = false;
+
+                botonEntrar.textContent = "Entrar";
 
             }
 
         });
 
     </script>
-
 
 </body>
 

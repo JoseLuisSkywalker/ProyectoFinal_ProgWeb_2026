@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../repositories/MedicoRepository.php";
 require_once __DIR__ . "/../repositories/PacienteRepository.php";
 require_once __DIR__ . "/../repositories/CitaRepository.php";
+require_once __DIR__ . "/../repositories/UsuarioRepository.php";
 
 class RepositoryFactory {
 
@@ -41,6 +42,19 @@ class RepositoryFactory {
     public static function crearCitaRepository() {
 
         return new CitaRepository();
+
+    }
+
+
+    /*
+     * ==========================================================
+     * CREAR REPOSITORIO DE USUARIOS
+     * ==========================================================
+     */
+
+    public static function crearUsuarioRepository() {
+
+        return new UsuarioRepository();
 
     }
 

@@ -1,123 +1,123 @@
 <?php
 
-// Identificar la página actual.
+/*
+ * ==========================================================
+ * MENU LATERAL SEGUN EL ROL
+ * ==========================================================
+ * Requiere que la página haya llamado antes a:
+ *   $usuarioActual = Autenticacion::requerirVista([...]);
+ *
+ * Ocultar una opción del menú es solo comodidad visual: la
+ * protección real está en requerirVista() / requerirApi().
+ */
 
-$rutaActual = $_SERVER['PHP_SELF'];
+$paginaActual = basename($_SERVER["PHP_SELF"]);
+
+$esAdmin = isset($usuarioActual) && $usuarioActual["rol"] === "admin";
+
+$esInvitado = !isset($usuarioActual) || $usuarioActual["rol"] === "invitado";
+
+function claseMenu($prefijo, $paginaActual) {
+
+    return strpos($paginaActual, $prefijo) === 0 ? "menu-opcion activo" : "menu-opcion";
+
+}
 
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
-        crossorigin="anonymous">
-
-    <link rel="stylesheet" href="assets/estilos.css">
-    
-    <title>include sidebar</title>
-</head>
-<body>
 
 <!-- ========================================
      MENÚ LATERAL
 ======================================== -->
+
 <aside class="sidebar" id="sidebar">
-<!-- LOGOTIPO -->
 
-<div class="logo">
+    <!-- LOGOTIPO -->
 
-    <div class="logo-imagen">
+    <div class="logo">
 
-        <img src="assets/img/logo.png"
-             alt="Logotipo Wellmeadows Hospital">
+        <div class="logo-imagen">
+
+            <img src="assets/img/logo.png"
+                 alt="Logotipo Wellmeadows Hospital">
+
+        </div>
 
     </div>
 
-</div>
+
+    <!-- NAVEGACIÓN -->
+
+    <nav class="menu">
+
+        <p class="menu-titulo">MENÚ PRINCIPAL</p>
 
 
-<!-- NAVEGACIÓN -->
+        <!-- DASHBOARD (TODOS) -->
 
-<nav class="menu">
+        <a href="dashboard.php" class="<?php echo claseMenu("dashboard", $paginaActual); ?>">
 
-    <p class="menu-titulo">MENÚ PRINCIPAL</p>
+            <span class="icono">▦</span>
 
+            Dashboard
 
-    <!-- DASHBOARD -->
-
-    <a href="../frontend/index.php"
-       class="menu-opcion <?php echo (strpos($rutaActual, '/views/') === false && basename($rutaActual) == 'index.php') ? 'activo' : ''; ?>">
-
-        <span class="icono">▦</span>
-
-        Dashboard
-
-    </a>
+        </a>
 
 
-    <!-- MÉDICOS -->
+        <?php if (!$esInvitado): ?>
 
-    <a href="../frontend/vista_medicos.php"
-       class="menu-opcion <?php echo (strpos($rutaActual, '/medicos/') !== false) ? 'activo' : ''; ?>">
+        <!-- MÉDICOS (ADMIN: ABCC COMPLETO / MEDICO: SOLO CONSULTA) -->
 
-        <span class="icono">⚕</span>
+        <a href="vista_medicos.php" class="<?php echo claseMenu("vista_medicos", $paginaActual); ?>">
 
-        Médicos
+            <span class="icono">⚕</span>
 
-    </a>
+            Médicos
 
-
-    <!-- PACIENTES -->
-
-    <a href="../frontend/vista_pacientes.php"
-       class="menu-opcion <?php echo (strpos($rutaActual, '/pacientes/') !== false) ? 'activo' : ''; ?>">
-
-        <span class="icono">♙</span>
-
-        Pacientes
-
-    </a>
+        </a>
 
 
-    <!-- CITAS -->
+        <!-- PACIENTES -->
 
-    <a href="../frontend/vista_citas.php"
-       class="menu-opcion <?php echo (strpos($rutaActual, '/citas/') !== false) ? 'activo' : ''; ?>">
+        <a href="vista_pacientes.php" class="<?php echo claseMenu("vista_pacientes", $paginaActual); ?>">
 
-        <span class="icono">▣</span>
+            <span class="icono">♙</span>
 
-        Citas
+            Pacientes
 
-    </a>
-
-</nav>
+        </a>
 
 
+        <!-- CITAS -->
+
+        <a href="vista_citas.php" class="<?php echo claseMenu("vista_citas", $paginaActual); ?>">
+
+            <span class="icono">▣</span>
+
+            Citas
+
+        </a>
+
+        <?php endif; ?>
+
+    </nav>
 
 
-<!-- CERRAR SESIÓN -->
+    <!-- CERRAR SESIÓN -->
 
-<div class="sidebar-logout">
+    <div class="sidebar-logout">
 
-    <form action="/Wellmeadows_Hospital/logout.php" method="POST">
+        <form action="../backend/scripts/Logout.php" method="POST">
 
-        <button type="submit" class="boton-logout">
+            <button type="submit" class="boton-logout">
 
-            <span class="icono">↪</span>
+                <span class="icono">↪</span>
 
-            Cerrar sesión
+                Cerrar sesión
 
-        </button>
+            </button>
 
-    </form>
+        </form>
 
-</div>
+    </div>
+
 </aside>
-
-    
-</body>
-</html>

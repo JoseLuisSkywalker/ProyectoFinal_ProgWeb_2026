@@ -15,6 +15,7 @@ ini_set("log_errors", 1);
 error_reporting(E_ALL);
 
 require_once __DIR__ . "/../controllers/CitaController.php";
+require_once __DIR__ . "/../seguridad/Autenticacion.php";
 
 
 /*
@@ -113,6 +114,15 @@ try {
      * CREAR CONTROLADOR
      * ======================================================
      */
+
+    /*
+     * ======================================================
+     * VERIFICAR SESION Y ROL
+     * ======================================================
+     * admin y medico tienen ABCC completo de citas
+     */
+
+    Autenticacion::requerirApi(["admin", "medico"]);
 
     $controlador = new CitaController();
 
