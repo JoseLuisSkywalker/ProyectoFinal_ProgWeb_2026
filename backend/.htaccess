@@ -16,7 +16,7 @@ Options -Indexes
     Deny from all
 </IfModule>
 
-<FilesMatch "^(AuthAjax|CaptchaImagen|MedicoAjax|PacienteAjax|CitaAjax|Logout)\.php$">
+<FilesMatch "^(AuthAjax|CaptchaImagen|MedicoAjax|PacienteAjax|CitaAjax|DashboardAjax|Logout)\.php$">
     <IfModule mod_authz_core.c>
         Require all granted
     </IfModule>
