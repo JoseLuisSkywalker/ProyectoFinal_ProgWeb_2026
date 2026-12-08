@@ -25,6 +25,7 @@ class PacienteRepository implements PacienteRepositoryInterface {
                     p.estadoCivil,
                     p.fechaRegistro,
                     p.idMedico,
+                    p.version,
                     CONCAT(m.nombre, ' ', m.primerApellido, ' ', m.segundoApellido) AS nombreMedico
                 FROM Pacientes p
                 INNER JOIN Medicos m ON m.idMedico = p.idMedico";
@@ -181,9 +182,14 @@ class PacienteRepository implements PacienteRepositoryInterface {
      * ACTUALIZAR INFORMACION DE UN PACIENTE
      * ==========================================================
      * fechaRegistro no se modifica.
+     *
+     * RACE CONDITION (BLOQUEO OPTIMISTA): solo se actualiza si
+     * la versión sigue siendo la que el usuario vio al abrir el
+     * formulario. Cada cambio sube la versión en 1, así que si
+     * otro usuario guardó primero, rowCount() regresa 0.
      */
 
-    public function actualizar($id, $datos) {
+    public function actualizar($id, $datos, $version) {
 
         $sql = "UPDATE Pacientes SET
                     nombre = :nombre,
@@ -193,12 +199,16 @@ class PacienteRepository implements PacienteRepositoryInterface {
                     fechaNacimiento = :fechaNacimiento,
                     sexo = :sexo,
                     estadoCivil = :estadoCivil,
-                    idMedico = :idMedico
-                WHERE idPaciente = :idPaciente";
+                    idMedico = :idMedico,
+                    version = version + 1
+                WHERE idPaciente = :idPaciente
+                AND version = :version";
 
         $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindValue(":idPaciente", $id, PDO::PARAM_INT);
+
+        $consulta->bindValue(":version", $version, PDO::PARAM_INT);
 
         $this->vincularDatos($consulta, $datos);
 

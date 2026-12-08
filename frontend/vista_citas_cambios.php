@@ -76,7 +76,10 @@ if ($cita !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
 
         "horaCita" => $_POST["hora_cita"] ?? "",
 
-        "idPaciente" => $_POST["id_paciente"] ?? ""
+        "idPaciente" => $_POST["id_paciente"] ?? "",
+
+        // Versión que tenía el registro al abrir el formulario
+        "version" => $_POST["version"] ?? ""
 
     ];
 
@@ -110,6 +113,30 @@ if ($cita !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
 
     }
 
+    /*
+     * ------------------------------------------------------
+     * CONFLICTO (RACE CONDITION): OTRO USUARIO GUARDO PRIMERO
+     * ------------------------------------------------------
+     * Se vuelven a leer los datos actuales de la BD para que
+     * el usuario los vea antes de guardar otra vez.
+     */
+
+    if (!empty($resultadoCambio["conflicto"])) {
+
+        try {
+
+            $cita = $controlador->obtenerCitaPorId($cita["numCita"]);
+
+        } catch (RuntimeException $error) {
+
+            $cita = null;
+
+            $errorSistema = $error->getMessage();
+
+        }
+
+    }
+
 }
 
 
@@ -123,7 +150,7 @@ $valoresFormulario = [];
 
 if ($cita !== null) {
 
-    $valoresFormulario = $resultadoCambio !== null ? array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST) : [
+    $valoresFormulario = ($resultadoCambio !== null && empty($resultadoCambio["conflicto"])) ? array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST) : [
 
         "fecha_cita" => $cita["fechaCita"],
 
@@ -346,6 +373,15 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                             type="hidden"
                             name="num_cita"
                             value="<?php echo htmlspecialchars((string) $cita["numCita"], ENT_QUOTES, "UTF-8"); ?>"
+                        >
+
+
+                        <!-- VERSION DEL REGISTRO (BLOQUEO OPTIMISTA CONTRA RACE CONDITION) -->
+
+                        <input
+                            type="hidden"
+                            name="version"
+                            value="<?php echo (int) (($resultadoCambio !== null && empty($resultadoCambio["conflicto"])) ? ($_POST["version"] ?? 0) : ($cita["version"] ?? 0)); ?>"
                         >
 
 

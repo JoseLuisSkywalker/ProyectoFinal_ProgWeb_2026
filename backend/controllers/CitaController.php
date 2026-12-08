@@ -260,6 +260,24 @@ class CitaController {
         $id = (int) $id;
 
 
+        /*
+         * ------------------------------------------------------
+         * VERSION QUE EL USUARIO TENIA AL ABRIR EL FORMULARIO
+         * (BLOQUEO OPTIMISTA CONTRA RACE CONDITION)
+         * ------------------------------------------------------
+         */
+
+        $version = is_array($datos) ? ($datos["version"] ?? "") : "";
+
+        if (!ValidadorCampos::esId($version)) {
+
+            return ValidadorCampos::error("No se pudo verificar la versión de la cita. Recargue la página e intente de nuevo.");
+
+        }
+
+        $version = (int) $version;
+
+
         try {
 
             /*
@@ -315,7 +333,26 @@ class CitaController {
 
             }
 
-            $this->citaRepository->actualizar($id, $datosCita);
+            /*
+             * --------------------------------------------------
+             * SI NO SE ACTUALIZO NINGUNA FILA, OTRO USUARIO LO
+             * MODIFICO (O ELIMINO) MIENTRAS SE EDITABA
+             * --------------------------------------------------
+             */
+
+            if ($this->citaRepository->actualizar($id, $datosCita, $version) === 0) {
+
+                return [
+
+                    "exito" => false,
+
+                    "conflicto" => true,
+
+                    "mensaje" => "Otro usuario modificó este registro mientras usted lo editaba. Se cargaron los datos más recientes: revíselos y guarde de nuevo."
+
+                ];
+
+            }
 
             return [
 

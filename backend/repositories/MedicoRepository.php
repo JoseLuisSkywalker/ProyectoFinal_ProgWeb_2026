@@ -157,9 +157,13 @@ class MedicoRepository implements MedicoRepositoryInterface {
      * ==========================================================
      * ACTUALIZAR INFORMACION DE UN MEDICO
      * ==========================================================
+     * RACE CONDITION (BLOQUEO OPTIMISTA): solo se actualiza si
+     * la versión sigue siendo la que el usuario vio al abrir el
+     * formulario. Cada cambio sube la versión en 1, así que si
+     * otro usuario guardó primero, rowCount() regresa 0.
      */
 
-    public function actualizar($id, $datos) {
+    public function actualizar($id, $datos, $version) {
 
         $sql = "UPDATE Medicos SET
                     nombre = :nombre,
@@ -169,12 +173,15 @@ class MedicoRepository implements MedicoRepositoryInterface {
                     ciudad = :ciudad,
                     calle = :calle,
                     numeroDomicilio = :numeroDomicilio,
-                    telefono = :telefono
-                WHERE idMedico = :idMedico";
+                    telefono = :telefono,
+                    version = version + 1
+                WHERE idMedico = :idMedico
+                AND version = :version";
 
         $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindParam(":idMedico", $id, PDO::PARAM_INT);
+        $consulta->bindValue(":version", $version, PDO::PARAM_INT);
         $consulta->bindParam(":nombre", $datos["nombre"]);
         $consulta->bindParam(":primerApellido", $datos["primerApellido"]);
         $consulta->bindParam(":segundoApellido", $datos["segundoApellido"]);

@@ -223,6 +223,24 @@ class MedicoController {
 
         /*
          * ------------------------------------------------------
+         * VERSION QUE EL USUARIO TENIA AL ABRIR EL FORMULARIO
+         * (BLOQUEO OPTIMISTA CONTRA RACE CONDITION)
+         * ------------------------------------------------------
+         */
+
+        $version = is_array($datos) ? ($datos["version"] ?? "") : "";
+
+        if (!ValidadorCampos::esId($version)) {
+
+            return ValidadorCampos::error("No se pudo verificar la versión del médico. Recargue la página e intente de nuevo.");
+
+        }
+
+        $version = (int) $version;
+
+
+        /*
+         * ------------------------------------------------------
          * VALIDAR Y LIMPIAR LOS DATOS DEL MEDICO
          * (MISMAS REGLAS QUE EN EL REGISTRO)
          * ------------------------------------------------------
@@ -262,7 +280,26 @@ class MedicoController {
 
             }
 
-            $this->medicoRepository->actualizar($id, $datosMedico);
+            /*
+             * --------------------------------------------------
+             * SI NO SE ACTUALIZO NINGUNA FILA, OTRO USUARIO LO
+             * MODIFICO (O ELIMINO) MIENTRAS SE EDITABA
+             * --------------------------------------------------
+             */
+
+            if ($this->medicoRepository->actualizar($id, $datosMedico, $version) === 0) {
+
+                return [
+
+                    "exito" => false,
+
+                    "conflicto" => true,
+
+                    "mensaje" => "Otro usuario modificó este registro mientras usted lo editaba. Se cargaron los datos más recientes: revíselos y guarde de nuevo."
+
+                ];
+
+            }
 
             return [
 

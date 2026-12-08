@@ -74,7 +74,10 @@ if ($medico !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
 
         "numeroDomicilio" => $_POST["numero_domicilio"] ?? "",
 
-        "telefono" => $_POST["telefono"] ?? ""
+        "telefono" => $_POST["telefono"] ?? "",
+
+        // Versión que tenía el registro al abrir el formulario
+        "version" => $_POST["version"] ?? ""
 
     ];
 
@@ -109,6 +112,30 @@ if ($medico !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
 
     }
 
+    /*
+     * ------------------------------------------------------
+     * CONFLICTO (RACE CONDITION): OTRO USUARIO GUARDO PRIMERO
+     * ------------------------------------------------------
+     * Se vuelven a leer los datos actuales de la BD para que
+     * el usuario los vea antes de guardar otra vez.
+     */
+
+    if (!empty($resultadoCambio["conflicto"])) {
+
+        try {
+
+            $medico = $controlador->obtenerMedicoPorId($medico["idMedico"]);
+
+        } catch (RuntimeException $error) {
+
+            $medico = null;
+
+            $errorSistema = $error->getMessage();
+
+        }
+
+    }
+
 }
 
 
@@ -122,7 +149,7 @@ $valoresFormulario = [];
 
 if ($medico !== null) {
 
-    $valoresFormulario = $resultadoCambio !== null ? array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST) : [
+    $valoresFormulario = ($resultadoCambio !== null && empty($resultadoCambio["conflicto"])) ? array_map(function ($valor) { return is_scalar($valor) ? (string) $valor : ""; }, $_POST) : [
 
         "nombre" => $medico["nombre"],
 
@@ -338,6 +365,15 @@ if ($medico !== null) {
                             type="hidden"
                             name="id_medico"
                             value="<?php echo htmlspecialchars((string) $medico["idMedico"], ENT_QUOTES, "UTF-8"); ?>"
+                        >
+
+
+                        <!-- VERSION DEL REGISTRO (BLOQUEO OPTIMISTA CONTRA RACE CONDITION) -->
+
+                        <input
+                            type="hidden"
+                            name="version"
+                            value="<?php echo (int) (($resultadoCambio !== null && empty($resultadoCambio["conflicto"])) ? ($_POST["version"] ?? 0) : ($medico["version"] ?? 0)); ?>"
                         >
 
 

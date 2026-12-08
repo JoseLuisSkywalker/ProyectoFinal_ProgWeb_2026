@@ -20,6 +20,7 @@ class CitaRepository implements CitaRepositoryInterface {
                     DATE_FORMAT(c.horaCita, '%H:%i') AS horaCita,
                     c.idPaciente,
                     c.idMedico,
+                    c.version,
                     CONCAT(p.nombre, ' ', p.primerApellido, ' ', p.segundoApellido) AS nombrePaciente,
                     CONCAT(m.nombre, ' ', m.primerApellido, ' ', m.segundoApellido) AS nombreMedico
                 FROM Citas c
@@ -205,20 +206,28 @@ class CitaRepository implements CitaRepositoryInterface {
      * ==========================================================
      * ACTUALIZAR INFORMACION DE UNA CITA
      * ==========================================================
+     * RACE CONDITION (BLOQUEO OPTIMISTA): solo se actualiza si
+     * la versión sigue siendo la que el usuario vio al abrir el
+     * formulario. Cada cambio sube la versión en 1, así que si
+     * otro usuario guardó primero, rowCount() regresa 0.
      */
 
-    public function actualizar($id, $datos) {
+    public function actualizar($id, $datos, $version) {
 
         $sql = "UPDATE Citas SET
                     fechaCita = :fechaCita,
                     horaCita = :horaCita,
                     idPaciente = :idPaciente,
-                    idMedico = :idMedico
-                WHERE numCita = :numCita";
+                    idMedico = :idMedico,
+                    version = version + 1
+                WHERE numCita = :numCita
+                AND version = :version";
 
         $consulta = $this->conexion()->prepare($sql);
 
         $consulta->bindValue(":numCita", $id, PDO::PARAM_INT);
+
+        $consulta->bindValue(":version", $version, PDO::PARAM_INT);
 
         $this->vincularDatos($consulta, $datos);
 

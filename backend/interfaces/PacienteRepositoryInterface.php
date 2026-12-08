@@ -40,11 +40,13 @@ interface PacienteRepositoryInterface {
 
     /*
      * ==========================================================
-     * ACTUALIZAR INFORMACION DE UN PACIENTE
+     * ACTUALIZAR (BLOQUEO OPTIMISTA)
      * ==========================================================
+     * $version es la versión que el usuario tenía al abrir el
+     * formulario. Regresa 0 si otro usuario ya lo modificó.
      */
 
-    public function actualizar($id, $datos);
+    public function actualizar($id, $datos, $version);
 
 
     /*
