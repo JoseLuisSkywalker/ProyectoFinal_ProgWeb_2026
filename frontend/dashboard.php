@@ -4,7 +4,7 @@
  * ==========================================================
  * PROTEGER LA VISTA (SESION + ROL)
  * ==========================================================
- * También inicia la sesión de PHP para los mensajes toast.
+ * 
  */
 
 require_once __DIR__ . "/../backend/seguridad/Autenticacion.php";
@@ -16,6 +16,9 @@ $usuarioActual = Autenticacion::requerirVista(["admin", "medico", "invitado"]);
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

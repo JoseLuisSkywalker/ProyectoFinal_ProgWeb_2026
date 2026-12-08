@@ -4,8 +4,6 @@
  * ==========================================================
  * CERRAR SESION
  * ==========================================================
- * Solo por POST (un enlace o imagen de otro sitio no puede
- * cerrar la sesión del usuario).
  */
 
 ini_set("display_errors", 0);
@@ -32,7 +30,7 @@ try {
 
 }
 
-header("Location: ../../frontend/index.php");
+header("Location: " . Rutas::url("login"));
 
 exit;
 

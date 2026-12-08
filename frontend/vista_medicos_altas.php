@@ -3,7 +3,7 @@
  * ==========================================================
  * PROTEGER LA VISTA (SESION + ROL)
  * ==========================================================
- * También inicia la sesión de PHP para los mensajes toast.
+ *
  */
 
 require_once __DIR__ . "/../backend/seguridad/Autenticacion.php";
@@ -74,7 +74,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         ];
 
-        header("Location: vista_medicos.php");
+        header("Location: " . Rutas::url("medicos"));
 
         exit;
 
@@ -88,6 +88,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
 
@@ -242,7 +245,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <?php endif; ?>
 
 
-                    <form action="#" method="POST" data-validar novalidate>
+                    <form action="<?php echo Rutas::url("medicos/nuevo"); ?>" method="POST" data-validar novalidate>
 
 
                         <!-- DATOS PERSONALES -->
@@ -466,7 +469,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         <div class="acciones-formulario">
 
 
-                            <a href="vista_medicos.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("medicos"); ?>" class="boton-cancelar">
 
                                 Cancelar
 

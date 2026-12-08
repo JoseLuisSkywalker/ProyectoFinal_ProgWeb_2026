@@ -1,0 +1,80 @@
+# ==========================================================
+# WELLMEADOWS HOSPITAL - .htaccess PRINCIPAL
+# ==========================================================
+# Funciona igual en local (localhost:81/ProyectoFinal/) y en
+# el hosting (tu-dominio.com/) sin cambiar nada.
+# ==========================================================
+
+
+# ----------------------------------------------------------
+# 1. NO MOSTRAR EL LISTADO DE ARCHIVOS DE LAS CARPETAS
+# ----------------------------------------------------------
+Options -Indexes
+
+DirectoryIndex index.php
+
+
+# ----------------------------------------------------------
+# 2. BLOQUEAR ARCHIVOS OCULTOS Y SENSIBLES
+#    (.htaccess, .DS_Store, .sql, .md, .zip, .log, etc.)
+# ----------------------------------------------------------
+<FilesMatch "(^\.|\.(sql|md|zip|log|ini|bak|txt|json|lock|sh)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+
+# ----------------------------------------------------------
+# 3. PRETTY URLS
+# ----------------------------------------------------------
+<IfModule mod_rewrite.c>
+
+    RewriteEngine On
+
+    # Calcula la carpeta base automáticamente (BASE):
+    #   local  -> /ProyectoFinal/
+    #   hosting -> /
+    RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
+    RewriteRule ^(.*)$ - [E=BASE:%1]
+
+
+    # --- 3.1 Direcciones viejas -> direcciones limpias (301) ---
+    # Solo en la petición original del navegador (no en las
+    # reescrituras internas), para no crear ciclos.
+
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^frontend/(index\.php)?$ %{ENV:BASE}login [R=301,L,QSA]
+
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^frontend/(registro|dashboard)\.php$ %{ENV:BASE}$1 [R=301,L,QSA]
+
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^frontend/vista_(medicos|pacientes|citas)\.php$ %{ENV:BASE}$1 [R=301,L]
+
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^frontend/vista_(medicos|pacientes|citas)_altas\.php$ %{ENV:BASE}$1/nuevo [R=301,L]
+
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteCond %{QUERY_STRING} ^id=([0-9]+)$
+    RewriteRule ^frontend/vista_(medicos|pacientes|citas)_cambios\.php$ %{ENV:BASE}$1/editar/%1? [R=301,L]
+
+
+    # --- 3.2 Direcciones limpias -> archivos reales (interno) ---
+
+    RewriteRule ^$                    frontend/index.php     [L,QSA]
+    RewriteRule ^login/?$             frontend/index.php     [L,QSA]
+    RewriteRule ^registro/?$          frontend/registro.php  [L,QSA]
+    RewriteRule ^dashboard/?$         frontend/dashboard.php [L,QSA]
+    RewriteRule ^salir/?$             backend/scripts/Logout.php [L]
+
+    RewriteRule ^(medicos|pacientes|citas)/?$                  frontend/vista_$1.php          [L,QSA]
+    RewriteRule ^(medicos|pacientes|citas)/nuevo/?$            frontend/vista_$1_altas.php    [L,QSA]
+    RewriteRule ^(medicos|pacientes|citas)/editar/?$           frontend/vista_$1_cambios.php  [L,QSA]
+    RewriteRule ^(medicos|pacientes|citas)/editar/([0-9]+)/?$  frontend/vista_$1_cambios.php?id=$2 [L,QSA]
+
+</IfModule>

@@ -4,6 +4,7 @@ require_once __DIR__ . "/../factories/RepositoryFactory.php";
 require_once __DIR__ . "/../interfaces/UsuarioRepositoryInterface.php";
 require_once __DIR__ . "/../interfaces/MedicoRepositoryInterface.php";
 require_once __DIR__ . "/../config/ConfigSeguridad.php";
+require_once __DIR__ . "/../config/Rutas.php";
 require_once __DIR__ . "/../seguridad/TokenJWT.php";
 
 class AuthController {
@@ -127,8 +128,6 @@ class AuthController {
          * ------------------------------------------------------
          */
 
-        // Todos los roles: el token vence tras 15 minutos sin actividad.
-        // Cada petición lo renueva (ver Autenticacion::usuarioActual).
         $duracion = ConfigSeguridad::INACTIVIDAD_SEGUNDOS;
 
         $token = TokenJWT::generar([
@@ -144,7 +143,7 @@ class AuthController {
             "token" => $token,
             "duracion" => $duracion,
             "rol" => $cuenta["rol"],
-            "redireccion" => "dashboard.php"
+            "redireccion" => Rutas::url("dashboard")
         ];
 
     }
@@ -154,8 +153,6 @@ class AuthController {
      * ==========================================================
      * ENTRAR COMO INVITADO (PACIENTES)
      * ==========================================================
-     * No consulta ni guarda nada en la BD: solo genera un token
-     * con rol "invitado" que vence tras 15 minutos sin actividad.
      */
 
     public function iniciarSesionInvitado() {
@@ -169,7 +166,7 @@ class AuthController {
             ),
             "duracion" => ConfigSeguridad::INACTIVIDAD_SEGUNDOS,
             "rol" => "invitado",
-            "redireccion" => "dashboard.php"
+            "redireccion" => Rutas::url("dashboard")
         ];
 
     }
@@ -179,8 +176,6 @@ class AuthController {
      * ==========================================================
      * REGISTRAR CUENTA DE MEDICO (SIGN UP)
      * ==========================================================
-     * El usuario es el idMedico y la contraseña la elige el
-     * propio médico.
      */
 
     public function registrarMedico($idMedico, $password, $confirmacion) {
@@ -244,10 +239,6 @@ class AuthController {
          * ------------------------------------------------------
          * CREAR LA CUENTA
          * ------------------------------------------------------
-         * No se pregunta antes "¿ya existe?": se intenta insertar
-         * y la restricción UNIQUE de la BD decide. Así, aunque
-         * lleguen dos registros al mismo tiempo, solo uno gana
-         * (solución a RACE CONDITION).
          */
 
         try {
@@ -274,7 +265,7 @@ class AuthController {
         return [
             "exito" => true,
             "mensaje" => "Cuenta creada. Ya puede iniciar sesión con su ID de médico.",
-            "redireccion" => "index.php?registro=ok"
+            "redireccion" => Rutas::url("login?registro=ok")
         ];
 
     }

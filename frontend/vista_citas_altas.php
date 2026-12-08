@@ -81,7 +81,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         ];
 
-        header("Location: vista_citas.php");
+        header("Location: " . Rutas::url("citas"));
 
         exit;
 
@@ -108,6 +108,9 @@ $fechaMinima = $fechaHoy;
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
 
@@ -236,7 +239,7 @@ $fechaMinima = $fechaHoy;
                     <?php endif; ?>
 
 
-                    <form action="vista_citas_altas.php" method="POST" id="formularioCita" data-validar novalidate>
+                    <form action="<?php echo Rutas::url("citas/nuevo"); ?>" method="POST" id="formularioCita" data-validar novalidate>
 
 
                         <?php if ($errorSistema !== null): ?>
@@ -392,7 +395,7 @@ $fechaMinima = $fechaHoy;
                         <div class="acciones-formulario">
 
 
-                            <a href="vista_citas.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("citas"); ?>" class="boton-cancelar">
 
                                 Cancelar
 

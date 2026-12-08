@@ -8,6 +8,8 @@
  * contraseña.
  */
 
+require_once __DIR__ . "/../backend/config/Rutas.php";
+
 header("X-Frame-Options: DENY");
 
 ?>
@@ -15,6 +17,9 @@ header("X-Frame-Options: DENY");
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -151,7 +156,7 @@ header("X-Frame-Options: DENY");
             </form>
 
             <p class="login-registro">
-                ¿Ya tiene cuenta? <a href="index.php">Inicie sesión</a>
+                ¿Ya tiene cuenta? <a href="<?php echo Rutas::url("login"); ?>">Inicie sesión</a>
             </p>
 
         </section>

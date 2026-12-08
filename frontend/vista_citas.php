@@ -64,6 +64,9 @@ if ($toast !== null) {
 
 <head>
 
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
+
     <meta charset="UTF-8">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -243,7 +246,7 @@ if ($toast !== null) {
                     <button
                     type="button"
                     class="boton-agregar"
-                    onclick="window.location.href='vista_citas_altas.php'">
+                    onclick="window.location.href='<?php echo Rutas::url("citas/nuevo"); ?>'">
     
                         <span>+</span>
 
@@ -1031,7 +1034,7 @@ $(document).ready(function() {
         const numCita = $(this).data("id");
 
         window.location.href =
-            "vista_citas_cambios.php?id=" + encodeURIComponent(numCita);
+            "<?php echo Rutas::url("citas/editar/"); ?>" + encodeURIComponent(numCita);
 
     });
 

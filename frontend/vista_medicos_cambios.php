@@ -103,7 +103,7 @@ if ($medico !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
 
         ];
 
-        header("Location: vista_medicos.php");
+        header("Location: " . Rutas::url("medicos"));
 
         exit;
 
@@ -150,6 +150,9 @@ if ($medico !== null) {
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
 
@@ -278,7 +281,7 @@ if ($medico !== null) {
 
                         <div class="acciones-formulario">
 
-                            <a href="vista_medicos.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("medicos"); ?>" class="boton-cancelar">
 
                                 Regresar a médicos
 
@@ -300,7 +303,7 @@ if ($medico !== null) {
 
                         <div class="acciones-formulario">
 
-                            <a href="vista_medicos.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("medicos"); ?>" class="boton-cancelar">
 
                                 Regresar a médicos
 
@@ -326,7 +329,7 @@ if ($medico !== null) {
                     <?php endif; ?>
 
 
-                    <form action="vista_medicos_cambios.php" method="POST" data-validar novalidate>
+                    <form action="<?php echo Rutas::url("medicos/editar"); ?>" method="POST" data-validar novalidate>
 
 
                         <!-- ID DEL MEDICO (NO SE PUEDE MODIFICAR) -->
@@ -576,7 +579,7 @@ if ($medico !== null) {
                         <div class="acciones-formulario">
 
 
-                            <a href="vista_medicos.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("medicos"); ?>" class="boton-cancelar">
 
                                 Cancelar
 

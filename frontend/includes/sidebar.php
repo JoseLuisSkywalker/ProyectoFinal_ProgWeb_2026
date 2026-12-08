@@ -54,7 +54,7 @@ function claseMenu($prefijo, $paginaActual) {
 
         <!-- DASHBOARD (TODOS) -->
 
-        <a href="dashboard.php" class="<?php echo claseMenu("dashboard", $paginaActual); ?>">
+        <a href="<?php echo Rutas::url("dashboard"); ?>" class="<?php echo claseMenu("dashboard", $paginaActual); ?>">
 
             <span class="icono">▦</span>
 
@@ -67,7 +67,7 @@ function claseMenu($prefijo, $paginaActual) {
 
         <!-- MÉDICOS (ADMIN: ABCC COMPLETO / MEDICO: SOLO CONSULTA) -->
 
-        <a href="vista_medicos.php" class="<?php echo claseMenu("vista_medicos", $paginaActual); ?>">
+        <a href="<?php echo Rutas::url("medicos"); ?>" class="<?php echo claseMenu("vista_medicos", $paginaActual); ?>">
 
             <span class="icono">⚕</span>
 
@@ -78,7 +78,7 @@ function claseMenu($prefijo, $paginaActual) {
 
         <!-- PACIENTES -->
 
-        <a href="vista_pacientes.php" class="<?php echo claseMenu("vista_pacientes", $paginaActual); ?>">
+        <a href="<?php echo Rutas::url("pacientes"); ?>" class="<?php echo claseMenu("vista_pacientes", $paginaActual); ?>">
 
             <span class="icono">♙</span>
 
@@ -89,7 +89,7 @@ function claseMenu($prefijo, $paginaActual) {
 
         <!-- CITAS -->
 
-        <a href="vista_citas.php" class="<?php echo claseMenu("vista_citas", $paginaActual); ?>">
+        <a href="<?php echo Rutas::url("citas"); ?>" class="<?php echo claseMenu("vista_citas", $paginaActual); ?>">
 
             <span class="icono">▣</span>
 
@@ -106,7 +106,7 @@ function claseMenu($prefijo, $paginaActual) {
 
     <div class="sidebar-logout">
 
-        <form action="../backend/scripts/Logout.php" method="POST">
+        <form action="<?php echo Rutas::url("salir"); ?>" method="POST">
 
             <button type="submit" class="boton-logout">
 

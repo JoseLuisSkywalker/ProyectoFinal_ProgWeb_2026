@@ -91,7 +91,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         ];
 
-        header("Location: vista_pacientes.php");
+        header("Location: " . Rutas::url("pacientes"));
 
         exit;
 
@@ -116,6 +116,9 @@ $fechaHoy = date("Y-m-d");
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
 
@@ -268,7 +271,7 @@ $fechaHoy = date("Y-m-d");
                 <?php endif; ?>
 
 
-                    <form action="vista_pacientes_altas.php" method="POST" data-validar novalidate>
+                    <form action="<?php echo Rutas::url("pacientes/nuevo"); ?>" method="POST" data-validar novalidate>
 
 
                         <?php if ($errorSistema !== null): ?>
@@ -524,7 +527,7 @@ $fechaHoy = date("Y-m-d");
                         <div class="acciones-formulario">
 
 
-                            <a href="vista_pacientes.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("pacientes"); ?>" class="boton-cancelar">
 
                                 Cancelar
 

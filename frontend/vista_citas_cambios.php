@@ -3,7 +3,7 @@
  * ==========================================================
  * PROTEGER LA VISTA (SESION + ROL)
  * ==========================================================
- * También inicia la sesión de PHP para los mensajes toast.
+ * 
  */
 
 require_once __DIR__ . "/../backend/seguridad/Autenticacion.php";
@@ -104,7 +104,7 @@ if ($cita !== null && $_SERVER["REQUEST_METHOD"] === "POST") {
 
         ];
 
-        header("Location: vista_citas.php");
+        header("Location: " . Rutas::url("citas"));
 
         exit;
 
@@ -160,6 +160,9 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
 
@@ -287,7 +290,7 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
 
                         <div class="acciones-formulario">
 
-                            <a href="vista_citas.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("citas"); ?>" class="boton-cancelar">
 
                                 Regresar a citas
 
@@ -309,7 +312,7 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
 
                         <div class="acciones-formulario">
 
-                            <a href="vista_citas.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("citas"); ?>" class="boton-cancelar">
 
                                 Regresar a citas
 
@@ -334,7 +337,7 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                     <?php endif; ?>
 
 
-                    <form action="vista_citas_cambios.php" method="POST" id="formularioCita" data-validar novalidate>
+                    <form action="<?php echo Rutas::url("citas/editar"); ?>" method="POST" id="formularioCita" data-validar novalidate>
 
 
                         <!-- NÚMERO DE CITA (NO SE PUEDE MODIFICAR) -->
@@ -518,7 +521,7 @@ if ($cita !== null && $cita["fechaCita"] < $fechaHoy) {
                         <div class="acciones-formulario">
 
 
-                            <a href="vista_citas.php" class="boton-cancelar">
+                            <a href="<?php echo Rutas::url("citas"); ?>" class="boton-cancelar">
 
                                 Cancelar
 

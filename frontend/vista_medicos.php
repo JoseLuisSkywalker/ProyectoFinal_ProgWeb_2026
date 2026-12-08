@@ -65,6 +65,9 @@ if ($toast !== null) {
 
 <head>
 
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
+
     <meta charset="UTF-8">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -256,7 +259,7 @@ if ($toast !== null) {
                     <button
                     type="button"
                     class="boton-agregar"
-                    onclick="window.location.href='vista_medicos_altas.php'">
+                    onclick="window.location.href='<?php echo Rutas::url("medicos/nuevo"); ?>'">
     
                         <span>+</span>
 
@@ -1050,7 +1053,7 @@ $(document).ready(function() {
         const idMedico = $(this).data("id");
 
         window.location.href =
-            "vista_medicos_cambios.php?id=" + encodeURIComponent(idMedico);
+            "<?php echo Rutas::url("medicos/editar/"); ?>" + encodeURIComponent(idMedico);
 
     });
 

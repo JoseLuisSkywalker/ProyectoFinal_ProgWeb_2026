@@ -13,7 +13,7 @@ try {
 
     if (Autenticacion::usuarioActual() !== null) {
 
-        header("Location: dashboard.php");
+        header("Location: " . Rutas::url("dashboard"));
 
         exit;
 
@@ -33,6 +33,9 @@ header("X-Frame-Options: DENY");
 <html lang="es">
 
 <head>
+
+    <!-- Base para que CSS, imágenes y Ajax funcionen también con URLs limpias -->
+    <base href="<?php echo Rutas::url("frontend/"); ?>">
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -204,7 +207,7 @@ header("X-Frame-Options: DENY");
 
             <p class="login-registro">
                 ¿Es médico y aún no tiene cuenta?
-                <a href="registro.php">Regístrese aquí</a>
+                <a href="<?php echo Rutas::url("registro"); ?>">Regístrese aquí</a>
             </p>
 
         </section>

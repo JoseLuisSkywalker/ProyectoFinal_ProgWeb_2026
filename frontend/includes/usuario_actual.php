@@ -4,7 +4,6 @@
  * ==========================================================
  * USUARIO QUE INICIO SESION (ENCABEZADO)
  * ==========================================================
- * Requiere $usuarioActual (lo entrega requerirVista()).
  */
 
 $rolEncabezado = $usuarioActual["rol"] ?? "invitado";
@@ -37,13 +36,7 @@ $datosEncabezado = [
 
 <script>
 
-    /*
-     * CIERRE POR INACTIVIDAD EN EL NAVEGADOR
-     * Si la página queda abierta sin actividad, al cumplirse el
-     * tiempo se regresa al login (el servidor ya habrá invalidado
-     * el token). Cada petición Ajax reinicia el contador, igual que
-     * en el servidor.
-     */
+  
     (function () {
 
         const SEGUNDOS_INACTIVIDAD = <?php echo (int) ConfigSeguridad::INACTIVIDAD_SEGUNDOS; ?>;
@@ -55,7 +48,7 @@ $datosEncabezado = [
             clearTimeout(temporizador);
 
             temporizador = setTimeout(function () {
-                window.location.href = "index.php?sesion=expirada";
+                window.location.href = "<?php echo Rutas::url("login?sesion=expirada"); ?>";
             }, SEGUNDOS_INACTIVIDAD * 1000);
 
         }
@@ -68,11 +61,11 @@ $datosEncabezado = [
 
                 jQuery(document).ajaxComplete(reiniciarTemporizador);
 
-                // Si el token ya venció, cualquier Ajax recibe 401.
+                
                 jQuery(document).ajaxError(function (evento, xhr) {
 
                     if (xhr.status === 401) {
-                        window.location.href = "index.php?sesion=expirada";
+                        window.location.href = "<?php echo Rutas::url("login?sesion=expirada"); ?>";
                     }
 
                 });
