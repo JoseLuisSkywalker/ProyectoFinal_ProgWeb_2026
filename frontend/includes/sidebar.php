@@ -99,6 +99,23 @@ function claseMenu($prefijo, $paginaActual) {
 
         <?php endif; ?>
 
+
+        <?php if ($esAdmin): ?>
+
+        <!-- CUENTAS DE MEDICOS (SOLO ADMIN): RESTABLECER CONTRASEÑAS -->
+
+        <p class="menu-titulo">ADMINISTRACIÓN</p>
+
+        <a href="<?php echo Rutas::url("usuarios"); ?>" class="<?php echo claseMenu("vista_usuarios", $paginaActual); ?>">
+
+            <span class="icono">⚿</span>
+
+            Cuentas de médicos
+
+        </a>
+
+        <?php endif; ?>
+
     </nav>
 
 

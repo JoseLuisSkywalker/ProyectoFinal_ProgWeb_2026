@@ -57,6 +57,9 @@ DirectoryIndex index.php
     RewriteRule ^frontend/vista_(medicos|pacientes|citas)\.php$ %{ENV:BASE}$1 [R=301,L]
 
     RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^frontend/vista_usuarios\.php$ %{ENV:BASE}usuarios [R=301,L]
+
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
     RewriteRule ^frontend/vista_(medicos|pacientes|citas)_altas\.php$ %{ENV:BASE}$1/nuevo [R=301,L]
 
     RewriteCond %{ENV:REDIRECT_STATUS} ^$
@@ -66,11 +69,13 @@ DirectoryIndex index.php
 
     # --- 3.2 Direcciones limpias -> archivos reales (interno) ---
 
-    RewriteRule ^$                    frontend/index.php     [L,QSA]
+    # La raíz muestra la landing page pública (index.php de la raíz).
+    RewriteRule ^$                    index.php              [L,QSA]
     RewriteRule ^login/?$             frontend/index.php     [L,QSA]
     RewriteRule ^registro/?$          frontend/registro.php  [L,QSA]
     RewriteRule ^dashboard/?$         frontend/dashboard.php [L,QSA]
     RewriteRule ^salir/?$             backend/scripts/Logout.php [L]
+    RewriteRule ^usuarios/?$          frontend/vista_usuarios.php [L,QSA]
 
     RewriteRule ^(medicos|pacientes|citas)/?$                  frontend/vista_$1.php          [L,QSA]
     RewriteRule ^(medicos|pacientes|citas)/nuevo/?$            frontend/vista_$1_altas.php    [L,QSA]
