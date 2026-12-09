@@ -342,3 +342,80 @@
     }
 
 }
+
+
+/* ENLACE PARA REGRESAR A LA LANDING PAGE */
+
+.login-volver {
+
+    position: fixed;
+
+    top: 18px;
+
+    left: 18px;
+
+    z-index: 10;
+
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    padding: 8px 16px;
+
+    border-radius: 999px;
+
+    color: #ffffff;
+
+    font-size: 0.9rem;
+
+    font-weight: bold;
+
+    text-decoration: none;
+
+    background-color: rgba(255, 255, 255, 0.12);
+
+    border: 1px solid rgba(255, 255, 255, 0.25);
+
+    backdrop-filter: blur(8px);
+
+    -webkit-backdrop-filter: blur(8px);
+
+    transition: background-color 0.3s, transform 0.3s;
+
+}
+
+.login-volver:hover,
+.login-volver:focus-visible {
+
+    color: #ffffff;
+
+    background-color: rgba(255, 255, 255, 0.22);
+
+    transform: translateX(-3px);
+
+}
+
+
+/* En celular el enlace deja de ser flotante para no tapar el formulario */
+
+@media (max-width: 768px) {
+
+    .login-body {
+
+        flex-direction: column;
+
+    }
+
+    .login-volver {
+
+        position: static;
+
+        align-self: flex-start;
+
+        margin-bottom: 14px;
+
+    }
+
+}
