@@ -45,7 +45,7 @@ header("X-Frame-Options: DENY");
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
         crossorigin="anonymous">
 
-    <link rel="stylesheet" href="assets/login.css">
+    <link rel="stylesheet" href="assets/login.css?v=<?php echo filemtime(__DIR__ . "/assets/login.css"); ?>">
 
     <title>Wellmeadows Hospital | Iniciar sesión</title>
 
@@ -53,6 +53,16 @@ header("X-Frame-Options: DENY");
 
 
 <body class="login-body">
+
+    <!-- REGRESAR A LA LANDING PAGE -->
+
+    <a href="<?php echo Rutas::url(""); ?>" class="login-volver" aria-label="Volver a la página de inicio">
+        <span class="login-volver-icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        </span>
+        <span class="login-volver-texto">Volver al inicio</span>
+    </a>
+
 
     <main class="login-contenedor">
 
