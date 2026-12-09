@@ -64,6 +64,20 @@ class RepositoryFactory {
 
     /*
      * ==========================================================
+     * CREAR REPOSITORIO DE GESTION DE CUENTAS (ADMIN)
+     * ==========================================================
+     * Misma clase concreta, expuesta por su otra interfaz.
+     */
+
+    public static function crearGestionUsuarioRepository() {
+
+        return new UsuarioRepository();
+
+    }
+
+
+    /*
+     * ==========================================================
      * CREAR REPOSITORIO DEL DASHBOARD
      * ==========================================================
      */
